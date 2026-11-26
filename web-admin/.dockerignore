@@ -1,0 +1,7 @@
+app-project/.env
+app-project/node_modules
+app-project/database/database.sqlite
+app-project/storage/logs/*
+app-project/storage/framework/cache/data/*
+app-project/storage/framework/sessions/*
+app-project/storage/framework/views/*

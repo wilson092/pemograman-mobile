@@ -1,6 +1,6 @@
 class AirQuality {
-  final int index;
-  int get aqi => index;
+  final int? index;
+  int? get aqi => index;
   final String category; // e.g. "SEDANG", "Baik"
   final String criticalParameter; // e.g. "PM2.5"
   final String details; // e.g. "PM2.5 (34 μg/m³)"

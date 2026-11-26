@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pemob/project/app/data/providers.dart';
+import 'package:pemob/project/app/data/repositories/mock_weather_repository.dart';
 import 'package:pemob/project/app/features/home/home_screen.dart';
 
 void main() {
-  testWidgets('HomeScreen renders live weather and favorites', (WidgetTester tester) async {
+  testWidgets('HomeScreen renders live weather and favorites',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -13,8 +16,11 @@ void main() {
     });
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
+      ProviderScope(
+        overrides: [
+          weatherRepositoryProvider.overrideWithValue(MockWeatherRepository()),
+        ],
+        child: const MaterialApp(
           home: HomeScreen(),
         ),
       ),
@@ -32,8 +38,9 @@ void main() {
     expect(find.text('SEDANG'), findsWidgets);
 
     // Verify Kualitas Udara
-    expect(find.text('Kualitas Udara (ISPU)'), findsOneWidget);
-    expect(find.text('62'), findsOneWidget);
+    expect(find.text('Kualitas Udara'), findsOneWidget);
+    expect(find.text('3'), findsWidgets);
+    expect(find.text('Sedang'), findsWidgets);
 
     // Verify Prakiraan
     expect(find.text('Prakiraan Per 3 Jam'), findsOneWidget);
@@ -46,7 +53,9 @@ void main() {
     expect(find.text('Medan, ID'), findsOneWidget);
   });
 
-  testWidgets('HomeScreen search updates live condition and handles unknown city', (WidgetTester tester) async {
+  testWidgets(
+      'HomeScreen search updates live condition and handles unknown city',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(() {
@@ -55,8 +64,11 @@ void main() {
     });
 
     await tester.pumpWidget(
-      const ProviderScope(
-        child: MaterialApp(
+      ProviderScope(
+        overrides: [
+          weatherRepositoryProvider.overrideWithValue(MockWeatherRepository()),
+        ],
+        child: const MaterialApp(
           home: HomeScreen(),
         ),
       ),
@@ -81,5 +93,3 @@ void main() {
     expect(find.text('Kota tidak ditemukan'), findsOneWidget);
   });
 }
-
-

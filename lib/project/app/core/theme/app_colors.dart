@@ -26,6 +26,16 @@ class AppColors {
 
   // Status & ISPU
   static const Color ispuBarFill = Color(0xFFF59E0B);
+  static const Color aqi1 = Color(0xFF15803D);
+  static const Color aqi1Bg = Color(0xFFDCFCE7);
+  static const Color aqi2 = Color(0xFF4D7C0F);
+  static const Color aqi2Bg = Color(0xFFECFCCB);
+  static const Color aqi3 = Color(0xFFB45309);
+  static const Color aqi3Bg = Color(0xFFFEF3C7);
+  static const Color aqi4 = Color(0xFFC2410C);
+  static const Color aqi4Bg = Color(0xFFFFEDD5);
+  static const Color aqi5 = Color(0xFFB91C1C);
+  static const Color aqi5Bg = Color(0xFFFEE2E2);
   static const Color success = Color(0xFF16A34A);
   static const Color error = Color(0xFFDC2626);
   static const Color info = Color(0xFF2563EB);

@@ -30,15 +30,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  void _searchCity(String query) {
+  Future<void> _searchCity(String query) async {
     if (query.trim().isEmpty) return;
-    const allCities = MockWeatherRepository.seedCities;
-    final found = allCities.where(
-      (c) => c.city.toLowerCase() == query.trim().toLowerCase(),
-    );
-
-    if (found.isNotEmpty) {
-      ref.read(selectedCityWeatherProvider.notifier).state = found.first;
+    final found =
+        await ref.read(weatherRepositoryProvider).getWeatherByCity(query);
+    if (!mounted) return;
+    if (found != null) {
+      ref.read(selectedCityNameProvider.notifier).state = found.city;
       setState(() => _searchError = null);
     } else {
       setState(() => _searchError = 'Kota tidak ditemukan');
@@ -74,17 +72,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final currentWeather = ref.watch(selectedCityWeatherProvider);
+    final currentWeatherAsync = ref.watch(selectedCityWeatherProvider);
     final rules = ref.watch(weatherRulesProvider);
     final favorites = ref.watch(favoriteCitiesProvider);
     final hourlyAsync = ref.watch(hourlyForecastProvider);
     final dailyAsync = ref.watch(dailyForecastProvider);
-
-    final currentRisk = RiskRuleHelper.calculateRisk(
-      currentWeather.temperature,
-      rules,
-      override: currentWeather.riskOverride,
-    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -102,7 +94,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: 'Cari kota...',
-                prefixIcon: const Icon(Icons.search, size: 20, color: AppColors.textSecondary),
+                prefixIcon: const Icon(Icons.search,
+                    size: 20, color: AppColors.textSecondary),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.close, size: 18),
@@ -112,7 +105,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         },
                       )
                     : null,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               ),
             ),
             if (_searchError != null) ...[
@@ -123,31 +117,65 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ],
             const SizedBox(height: AppDimensions.space16),
-
-            LiveConditionsCard(weather: currentWeather),
-            const SizedBox(height: AppDimensions.space12),
-
-            RiskAnalysisCard(
-              temperature: currentWeather.temperature,
-              riskLevel: currentRisk,
-              rules: rules,
+            currentWeatherAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (error, _) => Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      const Icon(Icons.cloud_off_outlined, size: 36),
+                      const SizedBox(height: 8),
+                      const Text('Cuaca live belum dapat dimuat'),
+                      const SizedBox(height: 8),
+                      Text('$error', textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () => ref
+                            .read(selectedCityWeatherReloadProvider.notifier)
+                            .state++,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Coba lagi'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              data: (currentWeather) {
+                final currentRisk = RiskRuleHelper.calculateRisk(
+                  currentWeather.temperature,
+                  rules,
+                  override: currentWeather.riskOverride,
+                );
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LiveConditionsCard(weather: currentWeather),
+                    const SizedBox(height: AppDimensions.space12),
+                    RiskAnalysisCard(
+                      temperature: currentWeather.temperature,
+                      riskLevel: currentRisk,
+                      rules: rules,
+                    ),
+                    const SizedBox(height: AppDimensions.space12),
+                    AqiCard(aqi: currentWeather.airQuality),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: AppDimensions.space12),
-
-            AqiCard(aqi: currentWeather.airQuality),
             const SizedBox(height: AppDimensions.space20),
-
             HourlyForecastSection(hourlyAsync: hourlyAsync),
             const SizedBox(height: AppDimensions.space20),
-
             DailyForecastSection(dailyAsync: dailyAsync),
             const SizedBox(height: AppDimensions.space20),
-
             FavoriteCitiesGrid(
               favorites: favorites,
               rules: rules,
               onSelectCity: (city) {
-                ref.read(selectedCityWeatherProvider.notifier).state = city;
+                ref.read(selectedCityNameProvider.notifier).state = city.city;
               },
               onRemoveCity: (cityName) {
                 final current = ref.read(favoriteCitiesProvider);
@@ -163,4 +191,3 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 }
-

@@ -3,55 +3,84 @@ import 'package:pemob/project/app/core/constants/app_dimensions.dart';
 import 'package:pemob/project/app/core/theme/app_colors.dart';
 import 'package:pemob/project/app/core/theme/app_text_styles.dart';
 import 'package:pemob/project/app/data/models/weather_data.dart';
-import 'package:pemob/project/app/data/models/weather_rule.dart';
 
 class CompareSummaryCard extends StatelessWidget {
   final WeatherData cityA;
   final WeatherData cityB;
-  final RiskLevel riskA;
-  final RiskLevel riskB;
 
   const CompareSummaryCard({
     super.key,
     required this.cityA,
     required this.cityB,
-    required this.riskA,
-    required this.riskB,
   });
 
-  String _getTempDiffText() {
-    final diff = (cityA.temperature - cityB.temperature).abs();
-    if (diff < 0.1) {
-      return 'Kedua kota memiliki suhu yang sama (${cityA.temperature.toStringAsFixed(1)}°C)';
-    } else if (cityA.temperature > cityB.temperature) {
-      return '${cityA.city} lebih panas ${diff.toStringAsFixed(1)}°C dibanding ${cityB.city}';
-    } else {
-      return '${cityB.city} lebih panas ${diff.toStringAsFixed(1)}°C dibanding ${cityA.city}';
+  String _temperatureText() {
+    final difference = (cityA.temperature - cityB.temperature).abs();
+    if (difference < 0.1) {
+      return 'Suhu ${cityA.city} dan ${cityB.city} hampir sama (${cityA.temperature.toStringAsFixed(1)}°C).';
     }
+    final warmer = cityA.temperature > cityB.temperature ? cityA : cityB;
+    final cooler = identical(warmer, cityA) ? cityB : cityA;
+    return 'Suhu ${warmer.city} lebih tinggi ${difference.toStringAsFixed(1)}°C daripada ${cooler.city}.';
   }
 
-  String _getAqiDiffText() {
-    final diff = (cityA.airQuality.index - cityB.airQuality.index).abs();
-    if (diff == 0) {
-      return 'Kualitas udara kedua kota sama (ISPU ${cityA.airQuality.index})';
-    } else if (cityA.airQuality.index < cityB.airQuality.index) {
-      return 'Kualitas udara ${cityA.city} lebih baik (selisih $diff poin)';
-    } else {
-      return 'Kualitas udara ${cityB.city} lebih baik (selisih $diff poin)';
+  String _humidityText() {
+    final difference = (cityA.humidity - cityB.humidity).abs();
+    if (difference == 0) {
+      return 'Kelembapan ${cityA.city} dan ${cityB.city} sama, yaitu ${cityA.humidity}%.';
     }
+    final moreHumid = cityA.humidity > cityB.humidity ? cityA : cityB;
+    final lessHumid = identical(moreHumid, cityA) ? cityB : cityA;
+    return 'Kelembapan ${moreHumid.city} lebih tinggi $difference poin persentase daripada ${lessHumid.city}.';
   }
 
-  String _getRecommendationText() {
-    if (riskA == RiskLevel.tinggi || riskB == RiskLevel.tinggi) {
-      final highCity = riskA == RiskLevel.tinggi ? cityA.city : cityB.city;
-      return 'Perhatikan peringatan risiko cuaca tinggi di $highCity, batasi aktivitas fisik berat di luar ruangan.';
+  String _windText() {
+    final difference = (cityA.windSpeed - cityB.windSpeed).abs();
+    if (difference < 0.1) {
+      return 'Kecepatan angin di ${cityA.city} dan ${cityB.city} hampir sama (${cityA.windSpeed.toStringAsFixed(1)} m/s).';
     }
-    if (riskA != riskB) {
-      final lowerRiskCity = riskA == RiskLevel.rendah ? cityA.city : cityB.city;
-      final higherRiskCity = riskA == RiskLevel.sedang ? cityA.city : cityB.city;
-      return 'Kondisi cuaca di $lowerRiskCity lebih bersahabat untuk aktivitas luar ruangan dibanding $higherRiskCity.';
+    final windier = cityA.windSpeed > cityB.windSpeed ? cityA : cityB;
+    final calmer = identical(windier, cityA) ? cityB : cityA;
+    return 'Angin di ${windier.city} lebih kencang ${difference.toStringAsFixed(1)} m/s daripada ${calmer.city}.';
+  }
+
+  String _airQualityText() {
+    final airA = cityA.airQuality;
+    final airB = cityB.airQuality;
+    final indexA = airA.index;
+    final indexB = airB.index;
+    final nameA = cityA.city;
+    final nameB = cityB.city;
+
+    if (indexA == null || indexB == null) {
+      if (indexA == null && indexB == null) {
+        return 'Data kualitas udara di $nameA dan $nameB belum tersedia, jadi belum dapat dibandingkan.';
+      }
+      final missingCity = indexA == null ? nameA : nameB;
+      return 'Data kualitas udara di $missingCity belum tersedia, jadi belum dapat dibandingkan.';
     }
-    return 'Kondisi cuaca di kedua kota relatif setara dan aman untuk beraktivitas.';
+
+    final categoryA = airA.category.toLowerCase();
+    final categoryB = airB.category.toLowerCase();
+    final goodA = categoryA == 'baik' || indexA == 1;
+    final goodB = categoryB == 'baik' || indexB == 1;
+    if (goodA && goodB) {
+      return 'Kualitas udara $nameA dan $nameB baik.';
+    }
+    if (goodA != goodB) {
+      final better = goodA ? nameA : nameB;
+      final worse = goodA ? nameB : nameA;
+      return 'Kualitas udara $better lebih bagus daripada $worse.';
+    }
+
+    if (indexA == indexB) {
+      return 'Kualitas udara $nameA dan $nameB sama-sama ${airA.category.toLowerCase()}.';
+    }
+
+    // The OpenWeather air-pollution scale runs from 1 (best) through 5 (worst).
+    final better = indexA < indexB ? nameA : nameB;
+    final worse = indexA < indexB ? nameB : nameA;
+    return 'Kualitas udara $better lebih bagus daripada $worse.';
   }
 
   @override
@@ -64,7 +93,8 @@ class CompareSummaryCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.analytics_outlined, size: 18, color: AppColors.textPrimary),
+                const Icon(Icons.analytics_outlined,
+                    size: 18, color: AppColors.textPrimary),
                 const SizedBox(width: 8),
                 Text(
                   'Ringkasan Perbandingan',
@@ -73,33 +103,20 @@ class CompareSummaryCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-
-            // Suhu Diff
-            _buildBulletPoint(
-              icon: Icons.thermostat_outlined,
-              text: _getTempDiffText(),
-            ),
+            _buildBulletPoint(Icons.thermostat_outlined, _temperatureText()),
             const SizedBox(height: 10),
-
-            // AQI Diff
-            _buildBulletPoint(
-              icon: Icons.air_outlined,
-              text: _getAqiDiffText(),
-            ),
+            _buildBulletPoint(Icons.water_drop_outlined, _humidityText()),
             const SizedBox(height: 10),
-
-            // Recommendation
-            _buildBulletPoint(
-              icon: Icons.lightbulb_outline,
-              text: _getRecommendationText(),
-            ),
+            _buildBulletPoint(Icons.air_outlined, _windText()),
+            const SizedBox(height: 10),
+            _buildBulletPoint(Icons.eco_outlined, _airQualityText()),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildBulletPoint({required IconData icon, required String text}) {
+  Widget _buildBulletPoint(IconData icon, String text) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

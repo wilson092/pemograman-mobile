@@ -5,10 +5,9 @@ import 'package:latlong2/latlong.dart';
 import 'package:pemob/project/app/core/constants/app_dimensions.dart';
 import 'package:pemob/project/app/data/models/weather_data.dart';
 import 'package:pemob/project/app/data/providers.dart';
-import 'package:pemob/project/app/data/repositories/mock_weather_repository.dart';
+import 'package:pemob/project/app/data/repositories/api_weather_repository.dart';
 import 'package:pemob/project/app/data/risk_rules.dart';
 import 'package:pemob/project/app/features/map/widgets/map_controls.dart';
-import 'package:pemob/project/app/features/map/widgets/map_marker_widget.dart';
 import 'package:pemob/project/app/features/map/widgets/map_search_bar.dart';
 import 'package:pemob/project/app/features/map/widgets/map_weather_card.dart';
 
@@ -23,6 +22,11 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   late final MapController _mapController;
   final TextEditingController _searchController = TextEditingController();
   WeatherData? _selectedCity;
+  LatLng? _tapMarker;
+  bool _isLoadingTapWeather = false;
+  bool _isLoadingInitialWeather = true;
+  bool _initialWeatherUnavailable = false;
+  int _requestId = 0;
 
   static const LatLng _initialCenter = LatLng(-6.2088, 106.8456);
   static const double _initialZoom = 7.5;
@@ -31,10 +35,27 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   void initState() {
     super.initState();
     _mapController = MapController();
-    _selectedCity = MockWeatherRepository.seedCities.firstWhere(
-      (c) => c.city == 'Jakarta',
-      orElse: () => MockWeatherRepository.seedCities.first,
-    );
+    _loadInitialWeather();
+  }
+
+  Future<void> _loadInitialWeather() async {
+    final requestId = ++_requestId;
+    try {
+      final weather =
+          await ref.read(weatherRepositoryProvider).getWeatherByCity('Jakarta');
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        _selectedCity = weather;
+        _isLoadingInitialWeather = false;
+        _initialWeatherUnavailable = weather == null;
+      });
+    } catch (_) {
+      if (!mounted || requestId != _requestId) return;
+      setState(() {
+        _isLoadingInitialWeather = false;
+        _initialWeatherUnavailable = true;
+      });
+    }
   }
 
   @override
@@ -44,32 +65,62 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     super.dispose();
   }
 
-  void _onCityTap(WeatherData city) {
-    setState(() => _selectedCity = city);
-    _mapController.move(LatLng(city.latitude, city.longitude), 9.0);
+  Future<void> _onMapTap(LatLng point) async {
+    final requestId = ++_requestId;
+    setState(() {
+      _tapMarker = point;
+      _selectedCity = null;
+      _isLoadingTapWeather = true;
+      _isLoadingInitialWeather = false;
+    });
+    final weather = await ref
+        .read(weatherRepositoryProvider)
+        .getWeatherNear(point.latitude, point.longitude);
+    if (!mounted || requestId != _requestId) return;
+    setState(() {
+      _isLoadingTapWeather = false;
+      _selectedCity = weather;
+    });
+    if (weather == null) {
+      final repository = ref.read(weatherRepositoryProvider);
+      final error =
+          repository is ApiWeatherRepository ? repository.lastError : null;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error == null
+              ? 'Cuaca wilayah di titik ini tidak tersedia'
+              : 'Cuaca titik ini gagal dimuat: $error'),
+        ),
+      );
+    }
   }
 
-  void _searchLocation(String query) {
+  Future<void> _searchLocation(String query) async {
     if (query.trim().isEmpty) return;
-    const cities = MockWeatherRepository.seedCities;
-    final found = cities.where(
-      (c) => c.city.toLowerCase() == query.trim().toLowerCase(),
-    );
-
-    if (found.isNotEmpty) {
-      _onCityTap(found.first);
-    } else {
+    final requestId = ++_requestId;
+    setState(() {
+      _isLoadingTapWeather = true;
+      _selectedCity = null;
+      _tapMarker = null;
+      _isLoadingInitialWeather = false;
+    });
+    final weather =
+        await ref.read(weatherRepositoryProvider).getWeatherByCity(query);
+    if (!mounted || requestId != _requestId) return;
+    setState(() => _isLoadingTapWeather = false);
+    if (weather == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Lokasi tidak ditemukan di peta')),
       );
+      return;
     }
+    setState(() => _selectedCity = weather);
+    _mapController.move(LatLng(weather.latitude, weather.longitude), 9.0);
   }
 
   @override
   Widget build(BuildContext context) {
     final rules = ref.watch(weatherRulesProvider);
-    const cities = MockWeatherRepository.seedCities;
-
     return Scaffold(
       body: Stack(
         children: [
@@ -78,11 +129,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             options: MapOptions(
               initialCenter: _initialCenter,
               initialZoom: _initialZoom,
-              onTap: (_, __) {
-                if (_selectedCity != null) {
-                  setState(() => _selectedCity = null);
-                }
-              },
+              onTap: (_, point) => _onMapTap(point),
             ),
             children: [
               TileLayer(
@@ -90,25 +137,19 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 userAgentPackageName: 'com.example.pemob',
               ),
               MarkerLayer(
-                markers: cities.map((city) {
-                  final risk = RiskRuleHelper.calculateRisk(
-                    city.temperature,
-                    rules,
-                    override: city.riskOverride,
-                  );
-                  return Marker(
-                    point: LatLng(city.latitude, city.longitude),
-                    width: 100,
-                    height: 54,
-                    child: MapMarkerWidget(
-                      cityName: city.city,
-                      temperature: city.temperature,
-                      riskLevel: risk,
-                      isSelected: _selectedCity?.city == city.city,
-                      onTap: () => _onCityTap(city),
+                markers: [
+                  if (_tapMarker != null)
+                    Marker(
+                      point: _tapMarker!,
+                      width: 46,
+                      height: 54,
+                      child: const Icon(
+                        Icons.location_pin,
+                        size: 44,
+                        color: Color(0xFF2563EB),
+                      ),
                     ),
-                  );
-                }).toList(),
+                ],
               ),
             ],
           ),
@@ -141,12 +182,35 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 _mapController.camera.center,
                 _mapController.camera.zoom - 1,
               ),
-              onRecenter: () => _mapController.move(_initialCenter, _initialZoom),
+              onRecenter: () =>
+                  _mapController.move(_initialCenter, _initialZoom),
             ),
           ),
 
           // Floating Bottom Weather Card
-          if (_selectedCity != null)
+          if (_isLoadingTapWeather || _isLoadingInitialWeather)
+            const Positioned(
+              left: AppDimensions.screenPaddingH,
+              right: AppDimensions.screenPaddingH,
+              bottom: AppDimensions.space16,
+              child: Card(
+                child: Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      SizedBox(width: 12),
+                      Text('Memuat cuaca Jakarta...'),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (_selectedCity != null && !_isLoadingTapWeather)
             Positioned(
               left: AppDimensions.screenPaddingH,
               right: AppDimensions.screenPaddingH,
@@ -161,9 +225,39 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 onClose: () => setState(() => _selectedCity = null),
               ),
             ),
+          if (_initialWeatherUnavailable &&
+              !_isLoadingInitialWeather &&
+              !_isLoadingTapWeather &&
+              _selectedCity == null)
+            Positioned(
+              left: AppDimensions.screenPaddingH,
+              right: AppDimensions.screenPaddingH,
+              bottom: AppDimensions.space16,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Cuaca Jakarta tidak dapat dimuat.'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            _isLoadingInitialWeather = true;
+                            _initialWeatherUnavailable = false;
+                          });
+                          _loadInitialWeather();
+                        },
+                        child: const Text('Coba lagi'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
-

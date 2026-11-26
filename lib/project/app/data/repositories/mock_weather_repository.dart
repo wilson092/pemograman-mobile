@@ -3,6 +3,7 @@ import 'package:pemob/project/app/data/models/forecast_item.dart';
 import 'package:pemob/project/app/data/models/weather_data.dart';
 import 'package:pemob/project/app/data/models/weather_rule.dart';
 import 'package:pemob/project/app/data/repositories/weather_repository.dart';
+import 'package:latlong2/latlong.dart';
 
 class MockWeatherRepository implements WeatherRepository {
   static const List<WeatherData> seedCities = [
@@ -15,8 +16,8 @@ class MockWeatherRepository implements WeatherRepository {
       pressure: 1009,
       windSpeed: 3.2,
       airQuality: AirQuality(
-        index: 62,
-        category: 'SEDANG',
+        index: 3,
+        category: 'Sedang',
         criticalParameter: 'PM2.5',
       ),
       lat: -6.2088,
@@ -31,7 +32,7 @@ class MockWeatherRepository implements WeatherRepository {
       pressure: 1012,
       windSpeed: 2.1,
       airQuality: AirQuality(
-        index: 38,
+        index: 1,
         category: 'Baik',
         criticalParameter: 'PM2.5',
       ),
@@ -50,8 +51,8 @@ class MockWeatherRepository implements WeatherRepository {
       pressure: 1008,
       windSpeed: 2.8,
       airQuality: AirQuality(
-        index: 58,
-        category: 'SEDANG',
+        index: 3,
+        category: 'Sedang',
         criticalParameter: 'PM2.5',
         details: 'PM2.5 (34 μg/m³)',
       ),
@@ -67,8 +68,8 @@ class MockWeatherRepository implements WeatherRepository {
       pressure: 1010, // dummy
       windSpeed: 4.0, // dummy
       airQuality: AirQuality(
-        index: 55, // dummy
-        category: 'SEDANG',
+        index: 3, // dummy
+        category: 'Sedang',
         criticalParameter: 'PM2.5',
       ),
       lat: -7.2575,
@@ -83,8 +84,8 @@ class MockWeatherRepository implements WeatherRepository {
       pressure: 1007, // dummy
       windSpeed: 3.8, // dummy
       airQuality: AirQuality(
-        index: 70, // dummy
-        category: 'SEDANG',
+        index: 3, // dummy
+        category: 'Sedang',
         criticalParameter: 'PM2.5',
       ),
       lat: 3.5952,
@@ -99,7 +100,7 @@ class MockWeatherRepository implements WeatherRepository {
       pressure: 1011, // dummy
       windSpeed: 2.5, // dummy
       airQuality: AirQuality(
-        index: 42, // dummy
+        index: 1, // dummy
         category: 'Baik',
         criticalParameter: 'PM2.5',
       ),
@@ -148,15 +149,21 @@ class MockWeatherRepository implements WeatherRepository {
     HourlyForecast(time: '00:00', temperature: 26, condition: 'Cerah'), // dummy
     HourlyForecast(time: '03:00', temperature: 25, condition: 'Cerah'), // dummy
     HourlyForecast(time: '06:00', temperature: 25, condition: 'Cerah'), // dummy
-    HourlyForecast(time: '09:00', temperature: 28, condition: 'Cerah Berawan'), // dummy
+    HourlyForecast(
+        time: '09:00', temperature: 28, condition: 'Cerah Berawan'), // dummy
   ];
 
   static const List<DailyForecast> _seedDaily = [
-    DailyForecast(dayName: 'Senin', condition: 'Berawan', minTemp: 26, maxTemp: 32),
-    DailyForecast(dayName: 'Selasa', condition: 'Hujan Ringan', minTemp: 25, maxTemp: 30),
-    DailyForecast(dayName: 'Rabu', condition: 'Berawan', minTemp: 26, maxTemp: 33),
-    DailyForecast(dayName: 'Kamis', condition: 'Cerah', minTemp: 26, maxTemp: 34),
-    DailyForecast(dayName: 'Jumat', condition: 'Hujan', minTemp: 25, maxTemp: 29),
+    DailyForecast(
+        dayName: 'Senin', condition: 'Berawan', minTemp: 26, maxTemp: 32),
+    DailyForecast(
+        dayName: 'Selasa', condition: 'Hujan Ringan', minTemp: 25, maxTemp: 30),
+    DailyForecast(
+        dayName: 'Rabu', condition: 'Berawan', minTemp: 26, maxTemp: 33),
+    DailyForecast(
+        dayName: 'Kamis', condition: 'Cerah', minTemp: 26, maxTemp: 34),
+    DailyForecast(
+        dayName: 'Jumat', condition: 'Hujan', minTemp: 25, maxTemp: 29),
   ];
 
   @override
@@ -169,6 +176,25 @@ class MockWeatherRepository implements WeatherRepository {
     } catch (_) {
       return null;
     }
+  }
+
+  @override
+  Future<WeatherData?> getWeatherNear(double latitude, double longitude) async {
+    if (seedCities.isEmpty) return null;
+    const distance = Distance();
+    return seedCities.reduce((nearest, city) {
+      final nearestDistance = distance.as(
+        LengthUnit.Meter,
+        LatLng(latitude, longitude),
+        LatLng(nearest.latitude, nearest.longitude),
+      );
+      final cityDistance = distance.as(
+        LengthUnit.Meter,
+        LatLng(latitude, longitude),
+        LatLng(city.latitude, city.longitude),
+      );
+      return cityDistance < nearestDistance ? city : nearest;
+    });
   }
 
   @override

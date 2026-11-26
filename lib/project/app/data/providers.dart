@@ -9,11 +9,13 @@ import 'package:pemob/project/app/data/models/weather_rule.dart';
 import 'package:pemob/project/app/data/repositories/admin_repository.dart';
 import 'package:pemob/project/app/data/repositories/mock_admin_repository.dart';
 import 'package:pemob/project/app/data/repositories/mock_weather_repository.dart';
+import 'package:pemob/project/app/data/repositories/api_weather_repository.dart';
 import 'package:pemob/project/app/data/repositories/weather_repository.dart';
 import 'package:pemob/project/app/data/risk_rules.dart';
 
 final weatherRepositoryProvider = Provider<WeatherRepository>((ref) {
-  return MockWeatherRepository();
+  const useMock = bool.fromEnvironment('USE_MOCK_WEATHER', defaultValue: false);
+  return useMock ? MockWeatherRepository() : ApiWeatherRepository();
 });
 
 final adminRepositoryProvider = Provider<AdminRepository>((ref) {
@@ -25,18 +27,40 @@ final weatherRulesProvider = StateProvider<List<WeatherRule>>((ref) {
   return List.from(RiskRuleHelper.initialRules);
 });
 
-// Currently selected city
-final selectedCityWeatherProvider = StateProvider<WeatherData>((ref) {
-  return MockWeatherRepository.seedCities.first;
+// The dashboard starts with live Jakarta weather; no seeded weather is shown as current data.
+final selectedCityNameProvider = StateProvider<String>((ref) => 'Jakarta');
+final selectedCityWeatherReloadProvider = StateProvider<int>((ref) => 0);
+
+final selectedCityWeatherProvider = FutureProvider<WeatherData>((ref) async {
+  final city = ref.watch(selectedCityNameProvider);
+  ref.watch(selectedCityWeatherReloadProvider);
+  final weather =
+      await ref.watch(weatherRepositoryProvider).getWeatherByCity(city);
+  if (weather == null) {
+    throw Exception(
+        'Cuaca $city tidak dapat dimuat. Periksa koneksi ke server API.');
+  }
+  return weather;
 });
 
 // Forecast Providers
-final hourlyForecastProvider = FutureProvider<List<HourlyForecast>>((ref) async {
-  return ref.watch(weatherRepositoryProvider).getHourlyForecast();
+final hourlyForecastProvider =
+    FutureProvider<List<HourlyForecast>>((ref) async {
+  final city = ref.watch(selectedCityNameProvider);
+  const useMock = bool.fromEnvironment('USE_MOCK_WEATHER', defaultValue: false);
+  final repository = useMock
+      ? MockWeatherRepository()
+      : ApiWeatherRepository(forecastCity: city);
+  return repository.getHourlyForecast();
 });
 
 final dailyForecastProvider = FutureProvider<List<DailyForecast>>((ref) async {
-  return ref.watch(weatherRepositoryProvider).getDailyForecast();
+  final city = ref.watch(selectedCityNameProvider);
+  const useMock = bool.fromEnvironment('USE_MOCK_WEATHER', defaultValue: false);
+  final repository = useMock
+      ? MockWeatherRepository()
+      : ApiWeatherRepository(forecastCity: city);
+  return repository.getDailyForecast();
 });
 
 // Favorite Cities

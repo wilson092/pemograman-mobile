@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pemob/project/app/core/constants/app_dimensions.dart';
 import 'package:pemob/project/app/core/theme/app_colors.dart';
 import 'package:pemob/project/app/core/theme/app_text_styles.dart';
+import 'package:pemob/project/app/data/repositories/mock_admin_repository.dart';
 import 'package:pemob/project/app/widgets/app_text_field.dart';
 import 'package:pemob/project/app/widgets/primary_button.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  final _email = TextEditingController(text: 'alexander@insight.id');
-  final _pwd = TextEditingController(text: '••••••••');
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _email = TextEditingController();
+  final _pwd = TextEditingController();
   bool _obscure = true;
   String? _err;
 
@@ -26,13 +28,25 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _onAdminLogin() {
-    if (_email.text.trim().isEmpty || _pwd.text.trim().isEmpty) {
+  void _onLogin() {
+    const demoPasswords = {
+      'andi@gmail.com': 'user123',
+      'dewi.l@gmail.com': 'user123',
+      'admin@weatherinsight.id': 'admin123',
+    };
+    final email = _email.text.trim().toLowerCase();
+    final matchingUsers = MockAdminRepository.seedUsers.where(
+      (candidate) =>
+          candidate.email.toLowerCase() == email && candidate.isActive,
+    );
+
+    if (matchingUsers.isEmpty || demoPasswords[email] != _pwd.text) {
       setState(() => _err = 'Email atau password tidak sesuai');
       return;
     }
+    final user = matchingUsers.first;
     setState(() => _err = null);
-    context.go('/admin');
+    context.go(user.role.name == 'admin' ? '/admin' : '/home');
   }
 
   @override
@@ -42,7 +56,8 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: AppDimensions.screenPaddingH * 1.5),
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppDimensions.screenPaddingH * 1.5),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -55,7 +70,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: AppColors.surfaceTint,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Icon(Icons.cloud_outlined, size: 38, color: AppColors.accentBlueLight),
+                    child: const Icon(Icons.cloud_outlined,
+                        size: 38, color: AppColors.accentBlueLight),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -73,12 +89,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text(
                   'Pantau cuaca, analisis risiko, dan kualitas udara dalam satu aplikasi',
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.body.copyWith(color: AppColors.textSecondary, height: 1.4),
+                  style: AppTextStyles.body
+                      .copyWith(color: AppColors.textSecondary, height: 1.4),
                 ),
                 const SizedBox(height: 32),
                 AppTextField(
                   label: 'Email',
-                  hintText: 'alexander@insight.id',
+                  hintText: 'Email akun Anda',
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                 ),
@@ -86,10 +103,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Password', style: AppTextStyles.bodyStrong.copyWith(fontSize: 12)),
+                    Text('Password',
+                        style: AppTextStyles.bodyStrong.copyWith(fontSize: 12)),
                     Text(
                       'Lupa kata sandi?',
-                      style: AppTextStyles.caption.copyWith(color: AppColors.accentBlueLight, fontWeight: FontWeight.w600),
+                      style: AppTextStyles.caption.copyWith(
+                          color: AppColors.accentBlueLight,
+                          fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -99,19 +119,25 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _pwd,
                   obscureText: _obscure,
                   suffixIcon: IconButton(
-                    icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20),
+                    icon: Icon(
+                        _obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 20),
                     onPressed: () => setState(() => _obscure = !_obscure),
                   ),
                 ),
                 if (_err != null) ...[
                   const SizedBox(height: 8),
-                  Text(_err!, style: AppTextStyles.caption.copyWith(color: AppColors.error, fontWeight: FontWeight.w500)),
+                  Text(_err!,
+                      style: AppTextStyles.caption.copyWith(
+                          color: AppColors.error, fontWeight: FontWeight.w500)),
                 ],
                 const SizedBox(height: 24),
                 PrimaryButton(
                   text: 'Masuk →',
                   backgroundColor: AppColors.accentBlue,
-                  onPressed: _onAdminLogin,
+                  onPressed: _onLogin,
                 ),
                 const SizedBox(height: 20),
                 Row(
@@ -119,7 +145,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     const Expanded(child: Divider()),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text('atau', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+                      child: Text('atau',
+                          style: AppTextStyles.caption
+                              .copyWith(color: AppColors.textSecondary)),
                     ),
                     const Expanded(child: Divider()),
                   ],
@@ -129,15 +157,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   text: 'Masuk dengan Google',
                   leadingIcon: Text(
                     'G',
-                    style: AppTextStyles.bodyStrong.copyWith(fontSize: 18, color: Colors.red[600]),
+                    style: AppTextStyles.bodyStrong
+                        .copyWith(fontSize: 18, color: Colors.red[600]),
                   ),
-                  onPressed: () => context.go('/home'),
+                  onPressed: _onLogin,
                 ),
                 const SizedBox(height: 32),
                 Text(
                   'Login wajib untuk mengakses fitur aplikasi',
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                  style: AppTextStyles.caption
+                      .copyWith(color: AppColors.textSecondary),
                 ),
               ],
             ),

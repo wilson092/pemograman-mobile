@@ -31,7 +31,8 @@ class CompareCityCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: AppDimensions.borderRadiusCard,
-        border: Border.all(color: AppColors.border, width: AppDimensions.borderWidth),
+        border: Border.all(
+            color: AppColors.border, width: AppDimensions.borderWidth),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,7 +58,8 @@ class CompareCityCard extends StatelessWidget {
           // Temp & Icon & Condition
           Row(
             children: [
-              Icon(_getWeatherIcon(weather.condition), size: 28, color: AppColors.textPrimary),
+              Icon(_getWeatherIcon(weather.condition),
+                  size: 28, color: AppColors.textPrimary),
               const SizedBox(width: 6),
               Expanded(
                 child: Column(
@@ -69,7 +71,8 @@ class CompareCityCard extends StatelessWidget {
                     ),
                     Text(
                       weather.condition,
-                      style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                      style: AppTextStyles.caption
+                          .copyWith(color: AppColors.textSecondary),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -86,11 +89,14 @@ class CompareCityCard extends StatelessWidget {
           const SizedBox(height: 6),
           _buildMetricRow('Tekanan', '${weather.pressure} hPa'),
           const SizedBox(height: 6),
-          _buildMetricRow('Angin', '${weather.windSpeed.toStringAsFixed(1)} m/s'),
+          _buildMetricRow(
+              'Angin', '${weather.windSpeed.toStringAsFixed(1)} m/s'),
           const SizedBox(height: 6),
           _buildMetricRow(
-            'ISPU',
-            '${weather.airQuality.index} (${weather.airQuality.category.toUpperCase()})',
+            'Kualitas udara',
+            weather.airQuality.index == null
+                ? 'Tidak tersedia'
+                : weather.airQuality.category,
           ),
         ],
       ),
@@ -103,7 +109,8 @@ class CompareCityCard extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, fontSize: 11),
+          style: AppTextStyles.caption
+              .copyWith(color: AppColors.textSecondary, fontSize: 11),
         ),
         Text(
           value,

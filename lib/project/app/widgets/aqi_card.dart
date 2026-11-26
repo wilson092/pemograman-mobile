@@ -3,7 +3,6 @@ import 'package:pemob/project/app/core/constants/app_dimensions.dart';
 import 'package:pemob/project/app/core/theme/app_colors.dart';
 import 'package:pemob/project/app/core/theme/app_text_styles.dart';
 import 'package:pemob/project/app/data/models/air_quality.dart';
-import 'package:pemob/project/app/widgets/risk_chip.dart';
 
 class AqiCard extends StatelessWidget {
   final AirQuality aqi;
@@ -17,8 +16,16 @@ class AqiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Normalization for progress bar (max 300)
-    final progress = (aqi.index / 300.0).clamp(0.0, 1.0);
+    final index = aqi.index;
+    final progress = index == null ? 0.0 : (index / 5).clamp(0.0, 1.0);
+    final (categoryColor, categoryBackground) = switch (aqi.index) {
+      1 => (AppColors.aqi1, AppColors.aqi1Bg),
+      2 => (AppColors.aqi2, AppColors.aqi2Bg),
+      3 => (AppColors.aqi3, AppColors.aqi3Bg),
+      4 => (AppColors.aqi4, AppColors.aqi4Bg),
+      5 => (AppColors.aqi5, AppColors.aqi5Bg),
+      _ => (AppColors.textSecondary, AppColors.surfaceMuted),
+    };
 
     return Card(
       child: Padding(
@@ -28,12 +35,42 @@ class AqiCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.air_outlined, size: 16, color: AppColors.textSecondary),
+                const Icon(Icons.air_outlined,
+                    size: 16, color: AppColors.textSecondary),
                 const SizedBox(width: 6),
                 Text(
-                  'Kualitas Udara (ISPU)',
+                  'Kualitas Udara',
                   style: AppTextStyles.titleCard.copyWith(fontSize: 14),
                 ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: SizedBox(
+                height: 6,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    const ColoredBox(color: AppColors.border),
+                    FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: progress,
+                      child: ColoredBox(color: categoryColor),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('1', style: AppTextStyles.caption),
+                Text('2', style: AppTextStyles.caption),
+                Text('3', style: AppTextStyles.caption),
+                Text('4', style: AppTextStyles.caption),
+                Text('5', style: AppTextStyles.caption),
               ],
             ),
             const SizedBox(height: 12),
@@ -41,13 +78,22 @@ class AqiCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Text(
-                  '${aqi.index}',
-                  style: AppTextStyles.displayStat,
+                  aqi.index?.toString() ?? '—',
+                  style:
+                      AppTextStyles.displayStat.copyWith(color: categoryColor),
                 ),
                 const SizedBox(width: 8),
-                RiskChip(
-                  customLabel: aqi.category,
-                  level: null,
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: categoryBackground,
+                    borderRadius: AppDimensions.borderRadiusChip,
+                  ),
+                  child: Text(
+                    aqi.category,
+                    style: AppTextStyles.chip.copyWith(color: categoryColor),
+                  ),
                 ),
                 const Spacer(),
                 Column(
@@ -67,40 +113,6 @@ class AqiCard extends StatelessWidget {
                     ),
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            // Progress Bar
-            Stack(
-              children: [
-                Container(
-                  height: 6,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-                FractionallySizedBox(
-                  widthFactor: progress,
-                  child: Container(
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: AppColors.ispuBarFill,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            // Scale Labels
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('0', style: AppTextStyles.caption),
-                Text('100', style: AppTextStyles.caption),
-                Text('200', style: AppTextStyles.caption),
-                Text('300+', style: AppTextStyles.caption),
               ],
             ),
           ],

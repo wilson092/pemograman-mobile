@@ -3,7 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pemob/project/app/main.dart';
 
 void main() {
-  testWidgets('App smoke test starts on login screen', (WidgetTester tester) async {
+  testWidgets('App smoke test starts on login screen',
+      (WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(
         child: WeatherInsightApp(),
@@ -16,4 +17,3 @@ void main() {
     expect(find.text('Masuk dengan Google'), findsOneWidget);
   });
 }
-

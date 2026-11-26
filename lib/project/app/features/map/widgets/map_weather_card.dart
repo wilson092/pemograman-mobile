@@ -25,7 +25,8 @@ class MapWeatherCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: AppDimensions.borderRadiusCard,
-        border: Border.all(color: AppColors.border, width: AppDimensions.borderWidth),
+        border: Border.all(
+            color: AppColors.border, width: AppDimensions.borderWidth),
         boxShadow: const [
           BoxShadow(
             color: Color(0x1F000000),
@@ -53,7 +54,8 @@ class MapWeatherCard extends StatelessWidget {
                 onTap: onClose,
                 child: const Padding(
                   padding: EdgeInsets.all(4.0),
-                  child: Icon(Icons.close, size: 18, color: AppColors.textSecondary),
+                  child: Icon(Icons.close,
+                      size: 18, color: AppColors.textSecondary),
                 ),
               ),
             ],
@@ -93,9 +95,10 @@ class MapWeatherCard extends StatelessWidget {
               children: [
                 _buildMiniStat('Kelembapan', '${weather.humidity}%'),
                 Container(height: 20, width: 1, color: AppColors.border),
-                _buildMiniStat('Angin', '${weather.windSpeed.toStringAsFixed(1)} m/s'),
+                _buildMiniStat(
+                    'Angin', '${weather.windSpeed.toStringAsFixed(1)} m/s'),
                 Container(height: 20, width: 1, color: AppColors.border),
-                _buildMiniStat('ISPU', '${weather.airQuality.aqi}'),
+                _buildMiniStat('AQI', '${weather.airQuality.aqi}'),
               ],
             ),
           ),
@@ -110,7 +113,8 @@ class MapWeatherCard extends StatelessWidget {
       children: [
         Text(
           label,
-          style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, fontSize: 10),
+          style: AppTextStyles.caption
+              .copyWith(color: AppColors.textSecondary, fontSize: 10),
         ),
         const SizedBox(height: 2),
         Text(
