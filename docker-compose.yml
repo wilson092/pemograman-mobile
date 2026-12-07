@@ -16,7 +16,7 @@ services:
       retries: 10
 
   api:
-    build: ./backend
+    build: ./lib/project/backend
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-weatherinsight}:${POSTGRES_PASSWORD:-weatherinsight_dev}@postgres:5432/${POSTGRES_DB:-weatherinsight}
       OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
@@ -24,13 +24,13 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ./backend/app:/app/app
+      - ./lib/project/backend/app:/app/app
     depends_on:
       postgres:
         condition: service_healthy
 
   web-admin:
-    build: ./web-admin
+    build: ./lib/project/admin
     environment:
       APP_ENV: local
       APP_DEBUG: "false"

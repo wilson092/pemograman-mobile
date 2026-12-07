@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pemob/project/app/data/models/air_quality.dart';
-import 'package:pemob/project/app/data/models/forecast_item.dart';
-import 'package:pemob/project/app/data/models/weather_data.dart';
-import 'package:pemob/project/app/data/providers.dart';
-import 'package:pemob/project/app/data/repositories/weather_repository.dart';
-import 'package:pemob/project/app/features/compare/compare_screen.dart';
+import 'package:pemob/project/mobile/lib/app/data/models/air_quality.dart';
+import 'package:pemob/project/mobile/lib/app/data/models/forecast_item.dart';
+import 'package:pemob/project/mobile/lib/app/data/models/weather_data.dart';
+import 'package:pemob/project/mobile/lib/app/data/providers.dart';
+import 'package:pemob/project/mobile/lib/app/data/repositories/weather_repository.dart';
+import 'package:pemob/project/mobile/lib/app/features/compare/compare_screen.dart';
 
 class _CompareWeatherRepository implements WeatherRepository {
   final Map<String, WeatherData> weatherByCity;

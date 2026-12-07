@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pemob/project/app/features/admin/overview_screen.dart';
+import 'package:pemob/project/mobile/lib/app/features/admin/overview_screen.dart';
 
 void main() {
   testWidgets('AdminOverviewScreen renders 4 stat cards, recent activities, and service status',

@@ -44,14 +44,14 @@ app.*.map.json
 
 # Backend / local secrets
 .env
-backend/.env
-backend/.venv/
+lib/project/backend/.env
+lib/project/backend/.venv/
 __pycache__/
 .pytest_cache/
 vendor/
-web-admin/.env
-web-admin/vendor/
-web-admin/app-project/.env
-web-admin/app-project/vendor/
-web-admin/app-project/database/database.sqlite
-web-admin/app-project/storage/*.key
+lib/project/admin/.env
+lib/project/admin/vendor/
+lib/project/admin/app-project/.env
+lib/project/admin/app-project/vendor/
+lib/project/admin/app-project/database/database.sqlite
+lib/project/admin/app-project/storage/*.key

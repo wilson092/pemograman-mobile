@@ -245,27 +245,27 @@ flutter devices
 
 **4. Jalankan aplikasi**
 
-> **Penting:** folder `lib/` juga berisi tugas mingguan (`pert_1` s/d `pert_14`), sehingga *entry point* WeatherInsight harus ditentukan secara spesifik, yaitu `lib/project/app/main.dart`.
+> Jalankan perintah dari root repository; entry point WeatherInsight adalah `lib/project/mobile/lib/app/main.dart`.
 
 ```bash
 # Device / emulator default
-flutter run -t lib/project/app/main.dart
+flutter run -t lib/project/mobile/lib/app/main.dart
 
 # Memilih device tertentu (contoh: emulator Android)
-flutter run -t lib/project/app/main.dart -d emulator-5554
+flutter run -t lib/project/mobile/lib/app/main.dart -d emulator-5554
 
 # Menjalankan di Chrome (Web)
-flutter run -t lib/project/app/main.dart -d chrome
+flutter run -t lib/project/mobile/lib/app/main.dart -d chrome
 
 # Mode release
-flutter run -t lib/project/app/main.dart --release
+flutter run -t lib/project/mobile/lib/app/main.dart --release
 ```
 
 **5. Jalankan pengujian dan analisis kode**
 
 ```bash
 flutter test
-flutter analyze lib/project/app/ test/
+flutter analyze lib/project/mobile/lib/app/ test/
 ```
 
 ### 4.3 Alur Mencoba Aplikasi
@@ -283,13 +283,13 @@ flutter analyze lib/project/app/ test/
 |---|---|
 | `flutter devices` tidak menampilkan perangkat | Jalankan emulator terlebih dahulu atau aktifkan USB Debugging |
 | `adb: failed to check server version` / `Address already in use` | Matikan ADB lalu jalankan ulang: `adb kill-server && adb start-server` |
-| Aplikasi yang terbuka bukan WeatherInsight | Pastikan memakai `-t lib/project/app/main.dart` |
+| Aplikasi yang terbuka bukan WeatherInsight | Pastikan memakai `-t lib/project/mobile/lib/app/main.dart` dari root |
 | Error dependensi setelah clone | Jalankan `flutter clean` lalu `flutter pub get` |
 
-### 4.5 Struktur File (`lib/project/app/`)
+### 4.5 Struktur File (`lib/project/mobile/lib/app/`)
 
 ```text
-lib/project/app/
+lib/project/mobile/lib/app/
 ├── main.dart
 ├── core/          # Tema (app_colors.dart), tipografi, dimensi, routing GoRouter
 ├── data/          # Model, mock repository, provider Riverpod

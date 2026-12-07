@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pemob/project/app/data/providers.dart';
-import 'package:pemob/project/app/data/repositories/mock_weather_repository.dart';
-import 'package:pemob/project/app/features/home/home_screen.dart';
+import 'package:pemob/project/mobile/lib/app/data/providers.dart';
+import 'package:pemob/project/mobile/lib/app/data/repositories/mock_weather_repository.dart';
+import 'package:pemob/project/mobile/lib/app/features/home/home_screen.dart';
 
 void main() {
   testWidgets('HomeScreen renders live weather and favorites',

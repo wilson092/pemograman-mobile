@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pemob/project/app/data/models/air_quality.dart';
-import 'package:pemob/project/app/widgets/aqi_card.dart';
+import 'package:pemob/project/mobile/lib/app/data/models/air_quality.dart';
+import 'package:pemob/project/mobile/lib/app/widgets/aqi_card.dart';
 
 void main() {
   testWidgets('shows AQI 1-5 scale without old ISPU labels', (tester) async {

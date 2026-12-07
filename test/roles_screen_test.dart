@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pemob/project/app/data/models/app_user.dart';
-import 'package:pemob/project/app/data/providers.dart';
-import 'package:pemob/project/app/features/admin/roles_screen.dart';
+import 'package:pemob/project/mobile/lib/app/data/models/app_user.dart';
+import 'package:pemob/project/mobile/lib/app/data/providers.dart';
+import 'package:pemob/project/mobile/lib/app/features/admin/roles_screen.dart';
 
 void main() {
   testWidgets('RolesScreen renders cards and edits user role properly', (WidgetTester tester) async {
