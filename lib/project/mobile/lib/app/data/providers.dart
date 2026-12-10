@@ -7,10 +7,13 @@ import 'package:pemob/project/mobile/lib/app/data/models/role.dart';
 import 'package:pemob/project/mobile/lib/app/data/models/weather_data.dart';
 import 'package:pemob/project/mobile/lib/app/data/models/weather_rule.dart';
 import 'package:pemob/project/mobile/lib/app/data/repositories/admin_repository.dart';
+import 'package:pemob/project/mobile/lib/app/data/repositories/auth_repository.dart';
+import 'package:pemob/project/mobile/lib/app/data/repositories/favorites_repository.dart';
 import 'package:pemob/project/mobile/lib/app/data/repositories/mock_admin_repository.dart';
 import 'package:pemob/project/mobile/lib/app/data/repositories/mock_weather_repository.dart';
 import 'package:pemob/project/mobile/lib/app/data/repositories/api_weather_repository.dart';
 import 'package:pemob/project/mobile/lib/app/data/repositories/weather_repository.dart';
+import 'package:pemob/project/mobile/lib/app/data/repositories/weather_rules_repository.dart';
 import 'package:pemob/project/mobile/lib/app/data/risk_rules.dart';
 
 final weatherRepositoryProvider = Provider<WeatherRepository>((ref) {
@@ -18,13 +21,50 @@ final weatherRepositoryProvider = Provider<WeatherRepository>((ref) {
   return useMock ? MockWeatherRepository() : ApiWeatherRepository();
 });
 
+final weatherRulesRepositoryProvider = Provider<WeatherRulesRepository>((ref) {
+  return WeatherRulesRepository();
+});
+
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  return AuthRepository();
+});
+
+final favoritesRepositoryProvider = Provider<FavoritesRepository>((ref) {
+  return FavoritesRepository();
+});
+
+final currentUserProvider = StateProvider<AppUser?>((ref) => null);
+
 final adminRepositoryProvider = Provider<AdminRepository>((ref) {
   return MockAdminRepository();
 });
 
-// Weather Rules Provider (In-memory reactive)
-final weatherRulesProvider = StateProvider<List<WeatherRule>>((ref) {
-  return List.from(RiskRuleHelper.initialRules);
+class WeatherRulesNotifier extends StateNotifier<List<WeatherRule>> {
+  WeatherRulesNotifier(this._repository)
+      : super(List.from(RiskRuleHelper.initialRules));
+
+  final WeatherRulesRepository _repository;
+
+  Future<void> refresh() async {
+    try {
+      final remoteRules = await _repository.getRules();
+      if (mounted && remoteRules.isNotEmpty) {
+        state = remoteRules;
+      }
+    } catch (_) {
+      // Keep existing rules when offline or backend is unreachable.
+    }
+  }
+
+  void setRules(List<WeatherRule> rules) {
+    state = List.from(rules);
+  }
+}
+
+// Weather Rules Provider (Reactive & synced with FastAPI backend)
+final weatherRulesProvider =
+    StateNotifierProvider<WeatherRulesNotifier, List<WeatherRule>>((ref) {
+  return WeatherRulesNotifier(ref.watch(weatherRulesRepositoryProvider));
 });
 
 // The dashboard starts with live Jakarta weather; no seeded weather is shown as current data.
@@ -63,13 +103,81 @@ final dailyForecastProvider = FutureProvider<List<DailyForecast>>((ref) async {
   return repository.getDailyForecast();
 });
 
-// Favorite Cities
-final favoriteCitiesProvider = StateProvider<List<WeatherData>>((ref) {
-  return [
-    MockWeatherRepository.seedCities.firstWhere((c) => c.city == 'Bandung'),
-    MockWeatherRepository.seedCities.firstWhere((c) => c.city == 'Surabaya'),
-    MockWeatherRepository.seedCities.firstWhere((c) => c.city == 'Medan'),
-  ];
+class FavoriteCitiesNotifier extends StateNotifier<List<WeatherData>> {
+  FavoriteCitiesNotifier(this._favoritesRepository, this._weatherRepository)
+      : super(const []);
+
+  final FavoritesRepository _favoritesRepository;
+  final WeatherRepository _weatherRepository;
+
+  Future<void> loadForUser(int userId) async {
+    try {
+      final records = await _favoritesRepository.listFavorites(userId);
+      if (records.isEmpty) {
+        if (mounted) state = const [];
+        return;
+      }
+      final weatherList = await Future.wait(
+        records.map((record) => _weatherRepository.getWeatherByCity(record.city)),
+      );
+      if (mounted) {
+        state = weatherList.whereType<WeatherData>().toList();
+      }
+    } catch (_) {
+      if (mounted) state = const [];
+    }
+  }
+
+  Future<void> addCity(int? userId, WeatherData weather) async {
+    if (state.any((c) => c.city.toLowerCase() == weather.city.toLowerCase())) {
+      return;
+    }
+    if (userId != null) {
+      await _favoritesRepository.addFavorite(
+        userId: userId,
+        city: weather.city,
+        countryCode: weather.countryCode,
+      );
+    }
+    if (mounted) {
+      state = [...state, weather];
+    }
+  }
+
+  Future<void> removeCity(int? userId, String cityName) async {
+    if (userId != null) {
+      try {
+        await _favoritesRepository.removeFavoriteByCity(
+          userId: userId,
+          city: cityName,
+        );
+      } catch (_) {
+        // Still remove from UI if backend record was already deleted.
+      }
+    }
+    if (mounted) {
+      state = state
+          .where((c) => c.city.toLowerCase() != cityName.toLowerCase())
+          .toList();
+    }
+  }
+
+  void setCities(List<WeatherData> cities) {
+    state = List.from(cities);
+  }
+
+  void clear() {
+    state = const [];
+  }
+}
+
+// Favorite Cities (starts empty; loaded per-user from FastAPI)
+final favoriteCitiesProvider =
+    StateNotifierProvider<FavoriteCitiesNotifier, List<WeatherData>>((ref) {
+  return FavoriteCitiesNotifier(
+    ref.watch(favoritesRepositoryProvider),
+    ref.watch(weatherRepositoryProvider),
+  );
 });
 
 // Admin Providers

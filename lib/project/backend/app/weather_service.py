@@ -1,10 +1,17 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+import json
+import time
 
 import httpx
 from fastapi import HTTPException
+from sqlalchemy import select
 
 from app.config import settings
+from app.database import SessionLocal
+from app.models import ApiLog, TrackedCity, WeatherCache
 from app.schemas import DailyForecastResponse, HourlyForecastResponse, WeatherResponse
+
+_CACHE_TTL_MINUTES = 10
 
 
 _POLLUTANT_NAMES = {"pm2_5": "PM2.5", "pm10": "PM10", "so2": "SO₂", "co": "CO", "o3": "O₃", "no2": "NO₂"}
@@ -25,35 +32,137 @@ def get_critical_pollutant(components: dict[str, float]) -> tuple[str, str]:
     return name, f"{name} ({concentration:g} µg/m³)"
 
 
+def _record_api_log(provider: str, endpoint: str, status_code: int, latency_ms: int) -> None:
+    """Persist an external API call log without interrupting weather responses."""
+    try:
+        with SessionLocal() as db:
+            db.add(
+                ApiLog(
+                    provider=provider,
+                    endpoint=endpoint[:255],
+                    status_code=status_code,
+                    latency_ms=max(0, latency_ms),
+                )
+            )
+            db.commit()
+    except Exception:
+        pass
+
+
+def _build_cache_key(endpoint: str, params: dict[str, object]) -> str:
+    normalized = "&".join(f"{k}={str(v).strip().lower()}" for k, v in sorted(params.items()))
+    return f"{endpoint}:{normalized}"[:255]
+
+
+def _get_cached_payload(cache_key: str) -> dict | None:
+    try:
+        now = datetime.now(timezone.utc)
+        with SessionLocal() as db:
+            row = db.scalar(select(WeatherCache).where(WeatherCache.cache_key == cache_key))
+            if row is None:
+                return None
+            expires_at = row.expires_at if row.expires_at.tzinfo else row.expires_at.replace(tzinfo=timezone.utc)
+            if expires_at <= now:
+                db.delete(row)
+                db.commit()
+                return None
+            return json.loads(row.payload_json)
+    except Exception:
+        return None
+
+
+def _save_cached_payload(cache_key: str, payload: dict) -> None:
+    try:
+        now = datetime.now(timezone.utc)
+        expires_at = now + timedelta(minutes=_CACHE_TTL_MINUTES)
+        serialized = json.dumps(payload)
+        with SessionLocal() as db:
+            row = db.scalar(select(WeatherCache).where(WeatherCache.cache_key == cache_key))
+            if row is None:
+                db.add(WeatherCache(cache_key=cache_key, payload_json=serialized, expires_at=expires_at))
+            else:
+                row.payload_json = serialized
+                row.expires_at = expires_at
+            db.commit()
+    except Exception:
+        pass
+
+
+def _record_tracked_city(city: str, country_code: str, latitude: float, longitude: float) -> None:
+    """Record or increment a user-searched city in tracked_cities."""
+    clean_city = city.strip()
+    if not clean_city:
+        return
+    try:
+        with SessionLocal() as db:
+            row = db.scalar(select(TrackedCity).where(TrackedCity.city.ilike(clean_city)))
+            if row is None:
+                db.add(
+                    TrackedCity(
+                        city=clean_city,
+                        country_code=(country_code or "ID")[:2].upper(),
+                        latitude=latitude,
+                        longitude=longitude,
+                        search_count=1,
+                    )
+                )
+            else:
+                row.search_count = (row.search_count or 0) + 1
+                row.country_code = (country_code or row.country_code or "ID")[:2].upper()
+                row.latitude = latitude
+                row.longitude = longitude
+                row.last_searched_at = datetime.now(timezone.utc)
+            db.commit()
+    except Exception:
+        pass
+
+
 class OpenWeatherService:
     def __init__(self, api_key: str | None = None, client: httpx.AsyncClient | None = None):
         self.api_key = api_key if api_key is not None else settings.openweather_api_key
         self.client = client
 
     async def _get(self, endpoint: str, **params: object) -> dict:
+        cache_key = _build_cache_key(endpoint, params)
+        cached = _get_cached_payload(cache_key)
+        if cached is not None:
+            return cached
+
         if not self.api_key:
             raise HTTPException(status_code=503, detail="OPENWEATHER_API_KEY belum dikonfigurasi")
         query = {"appid": self.api_key, "units": "metric", "lang": "id", **params}
+        started = time.perf_counter()
+        status_code = 502
         try:
             if self.client:
                 response = await self.client.get(f"{settings.openweather_base_url}/{endpoint}", params=query)
             else:
                 async with httpx.AsyncClient(timeout=10) as client:
                     response = await client.get(f"{settings.openweather_base_url}/{endpoint}", params=query)
+            status_code = response.status_code
             if response.status_code == 404:
                 raise HTTPException(status_code=404, detail="Kota tidak ditemukan di OpenWeather")
             response.raise_for_status()
-            return response.json()
+            payload = response.json()
+            _save_cached_payload(cache_key, payload)
+            return payload
         except httpx.HTTPStatusError as error:
+            status_code = error.response.status_code
             if error.response.status_code == 401:
                 raise HTTPException(status_code=502, detail="API key OpenWeather tidak valid") from error
             raise HTTPException(status_code=502, detail="Layanan OpenWeather sedang bermasalah") from error
         except httpx.RequestError as error:
+            status_code = 503
             raise HTTPException(status_code=502, detail="Tidak dapat menghubungi layanan OpenWeather") from error
+        finally:
+            latency_ms = int((time.perf_counter() - started) * 1000)
+            _record_api_log("openweather", f"/{endpoint}", status_code, latency_ms)
 
     async def current(self, city: str) -> WeatherResponse:
         data = await self._get("weather", q=city)
-        return await self._weather_response(data, city)
+        weather = await self._weather_response(data, city)
+        _record_tracked_city(weather.city, weather.country_code, weather.latitude, weather.longitude)
+        return weather
 
     async def _weather_response(self, data: dict, fallback_city: str) -> WeatherResponse:
         weather = (data.get("weather") or [{}])[0]

@@ -3,9 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pemob/project/mobile/lib/app/core/constants/app_dimensions.dart';
 import 'package:pemob/project/mobile/lib/app/core/theme/app_colors.dart';
 import 'package:pemob/project/mobile/lib/app/core/theme/app_text_styles.dart';
-import 'package:pemob/project/mobile/lib/app/data/models/weather_data.dart';
 import 'package:pemob/project/mobile/lib/app/data/providers.dart';
-import 'package:pemob/project/mobile/lib/app/data/repositories/mock_weather_repository.dart';
 import 'package:pemob/project/mobile/lib/app/data/risk_rules.dart';
 import 'package:pemob/project/mobile/lib/app/features/home/widgets/favorite_cities_grid.dart';
 import 'package:pemob/project/mobile/lib/app/features/home/widgets/forecast_sections.dart';
@@ -43,29 +41,70 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  void _addNextFavoriteCity() {
-    final currentFavorites = ref.read(favoriteCitiesProvider);
-    const allCities = MockWeatherRepository.seedCities;
+  Future<void> _addNextFavoriteCity() async {
+    final controller = TextEditingController();
+    final cityName = await showDialog<String>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Tambah Kota Favorit'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          decoration: const InputDecoration(
+            hintText: 'Contoh: Bandung, Yogyakarta, Tokyo',
+          ),
+          onSubmitted: (value) => Navigator.of(dialogCtx).pop(value.trim()),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogCtx).pop(controller.text.trim()),
+            child: const Text('Tambah'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
 
-    WeatherData? nextCandidate;
-    for (final city in allCities) {
-      if (!currentFavorites.any((f) => f.city == city.city)) {
-        nextCandidate = city;
-        break;
-      }
+    if (cityName == null || cityName.isEmpty || !mounted) return;
+
+    final currentFavorites = ref.read(favoriteCitiesProvider);
+    if (currentFavorites
+        .any((c) => c.city.toLowerCase() == cityName.toLowerCase())) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$cityName sudah ada di favorit')),
+      );
+      return;
     }
 
-    if (nextCandidate != null) {
-      ref.read(favoriteCitiesProvider.notifier).state = [
-        ...currentFavorites,
-        nextCandidate,
-      ];
+    final weather =
+        await ref.read(weatherRepositoryProvider).getWeatherByCity(cityName);
+    if (!mounted) return;
+    if (weather == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${nextCandidate.city} ditambahkan ke favorit')),
+        SnackBar(content: Text('Kota "$cityName" tidak ditemukan')),
       );
-    } else {
+      return;
+    }
+
+    try {
+      final user = ref.read(currentUserProvider);
+      await ref
+          .read(favoriteCitiesProvider.notifier)
+          .addCity(user?.id, weather);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Semua kota sudah ada di favorit')),
+        SnackBar(content: Text('${weather.city} ditambahkan ke favorit')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menambahkan favorit: $error')),
       );
     }
   }
@@ -178,9 +217,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ref.read(selectedCityNameProvider.notifier).state = city.city;
               },
               onRemoveCity: (cityName) {
-                final current = ref.read(favoriteCitiesProvider);
-                ref.read(favoriteCitiesProvider.notifier).state =
-                    current.where((c) => c.city != cityName).toList();
+                final user = ref.read(currentUserProvider);
+                ref
+                    .read(favoriteCitiesProvider.notifier)
+                    .removeCity(user?.id, cityName);
               },
               onAddCity: _addNextFavoriteCity,
             ),

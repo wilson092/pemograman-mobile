@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pemob/project/mobile/lib/app/core/theme/app_colors.dart';
 import 'package:pemob/project/mobile/lib/app/core/theme/app_text_styles.dart';
+import 'package:pemob/project/mobile/lib/app/data/providers.dart';
 
-class AppDrawer extends StatelessWidget {
+class AppDrawer extends ConsumerWidget {
   const AppDrawer({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Drawer(
       backgroundColor: AppColors.background,
       child: SafeArea(
@@ -50,6 +52,8 @@ class AppDrawer extends StatelessWidget {
                 style: AppTextStyles.bodyStrong.copyWith(color: AppColors.error),
               ),
               onTap: () {
+                ref.read(currentUserProvider.notifier).state = null;
+                ref.read(favoriteCitiesProvider.notifier).clear();
                 Navigator.of(context).pop();
                 context.go('/login');
               },

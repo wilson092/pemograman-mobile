@@ -6,7 +6,7 @@ import 'package:pemob/project/mobile/lib/app/data/repositories/mock_weather_repo
 import 'package:pemob/project/mobile/lib/app/features/home/home_screen.dart';
 
 void main() {
-  testWidgets('HomeScreen renders live weather and favorites',
+  testWidgets('HomeScreen renders live weather and empty favorites by default',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1.0;
@@ -15,11 +15,16 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
+    final container = ProviderContainer(
+      overrides: [
+        weatherRepositoryProvider.overrideWithValue(MockWeatherRepository()),
+      ],
+    );
+    addTearDown(container.dispose);
+
     await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          weatherRepositoryProvider.overrideWithValue(MockWeatherRepository()),
-        ],
+      UncontrolledProviderScope(
+        container: container,
         child: const MaterialApp(
           home: HomeScreen(),
         ),
@@ -46,11 +51,19 @@ void main() {
     expect(find.text('Prakiraan Per 3 Jam'), findsOneWidget);
     expect(find.text('Prakiraan 5 Hari'), findsOneWidget);
 
-    // Verify Kota Favorit
+    // Verify Kota Favorit starts empty
     expect(find.text('Kota Favorit'), findsOneWidget);
+    expect(find.text('Bandung, ID'), findsNothing);
+
+    // Adding cities updates the grid
+    container.read(favoriteCitiesProvider.notifier).setCities([
+      MockWeatherRepository.seedCities.firstWhere((c) => c.city == 'Bandung'),
+      MockWeatherRepository.seedCities.firstWhere((c) => c.city == 'Surabaya'),
+    ]);
+    await tester.pumpAndSettle();
+
     expect(find.text('Bandung, ID'), findsOneWidget);
     expect(find.text('Surabaya, ID'), findsOneWidget);
-    expect(find.text('Medan, ID'), findsOneWidget);
   });
 
   testWidgets(

@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 import 'package:pemob/project/mobile/lib/app/core/constants/app_dimensions.dart';
 import 'package:pemob/project/mobile/lib/app/core/theme/app_colors.dart';
 import 'package:pemob/project/mobile/lib/app/core/theme/app_text_styles.dart';
-import 'package:pemob/project/mobile/lib/app/data/repositories/mock_admin_repository.dart';
+import 'package:pemob/project/mobile/lib/app/data/models/app_user.dart';
+import 'package:pemob/project/mobile/lib/app/data/providers.dart';
+import 'package:pemob/project/mobile/lib/app/data/repositories/auth_repository.dart';
 import 'package:pemob/project/mobile/lib/app/widgets/app_text_field.dart';
 import 'package:pemob/project/mobile/lib/app/widgets/primary_button.dart';
 
@@ -16,37 +18,61 @@ class LoginScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _name = TextEditingController();
   final _email = TextEditingController();
   final _pwd = TextEditingController();
   bool _obscure = true;
+  bool _isRegister = false;
+  bool _loading = false;
   String? _err;
 
   @override
   void dispose() {
+    _name.dispose();
     _email.dispose();
     _pwd.dispose();
     super.dispose();
   }
 
-  void _onLogin() {
-    const demoPasswords = {
-      'andi@gmail.com': 'user123',
-      'dewi.l@gmail.com': 'user123',
-      'admin@weatherinsight.id': 'admin123',
-    };
-    final email = _email.text.trim().toLowerCase();
-    final matchingUsers = MockAdminRepository.seedUsers.where(
-      (candidate) =>
-          candidate.email.toLowerCase() == email && candidate.isActive,
-    );
+  Future<void> _onSubmit() async {
+    if (_loading) return;
+    final email = _email.text.trim();
+    final password = _pwd.text;
+    final name = _name.text.trim();
 
-    if (matchingUsers.isEmpty || demoPasswords[email] != _pwd.text) {
-      setState(() => _err = 'Email atau password tidak sesuai');
+    if (email.isEmpty || password.isEmpty || (_isRegister && name.isEmpty)) {
+      setState(() => _err = 'Semua kolom wajib diisi');
       return;
     }
-    final user = matchingUsers.first;
-    setState(() => _err = null);
-    context.go(user.role.name == 'admin' ? '/admin' : '/home');
+    if (_isRegister && password.length < 6) {
+      setState(() => _err = 'Password minimal 6 karakter');
+      return;
+    }
+
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
+
+    try {
+      final authRepo = ref.read(authRepositoryProvider);
+      final user = _isRegister
+          ? await authRepo.register(name: name, email: email, password: password)
+          : await authRepo.login(email, password);
+
+      ref.read(currentUserProvider.notifier).state = user;
+      await ref.read(favoriteCitiesProvider.notifier).loadForUser(user.id);
+
+      if (!mounted) return;
+      context.go(user.role == UserRole.admin ? '/admin' : '/home');
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      setState(() => _err = error.message);
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
   }
 
   @override
@@ -87,12 +113,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Pantau cuaca, analisis risiko, dan kualitas udara dalam satu aplikasi',
+                  _isRegister
+                      ? 'Buat akun baru untuk menyimpan kota favorit Anda'
+                      : 'Pantau cuaca, analisis risiko, dan kualitas udara dalam satu aplikasi',
                   textAlign: TextAlign.center,
                   style: AppTextStyles.body
                       .copyWith(color: AppColors.textSecondary, height: 1.4),
                 ),
                 const SizedBox(height: 32),
+                if (_isRegister) ...[
+                  AppTextField(
+                    label: 'Nama Lengkap',
+                    hintText: 'Nama Anda',
+                    controller: _name,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 AppTextField(
                   label: 'Email',
                   hintText: 'Email akun Anda',
@@ -105,12 +141,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: [
                     Text('Password',
                         style: AppTextStyles.bodyStrong.copyWith(fontSize: 12)),
-                    Text(
-                      'Lupa kata sandi?',
-                      style: AppTextStyles.caption.copyWith(
-                          color: AppColors.accentBlueLight,
-                          fontWeight: FontWeight.w600),
-                    ),
+                    if (!_isRegister)
+                      Text(
+                        'Lupa kata sandi?',
+                        style: AppTextStyles.caption.copyWith(
+                            color: AppColors.accentBlueLight,
+                            fontWeight: FontWeight.w600),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -135,34 +172,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ],
                 const SizedBox(height: 24),
                 PrimaryButton(
-                  text: 'Masuk →',
+                  text: _loading
+                      ? 'Memproses...'
+                      : (_isRegister ? 'Daftar Akun →' : 'Masuk →'),
                   backgroundColor: AppColors.accentBlue,
-                  onPressed: _onLogin,
+                  onPressed: _loading ? () {} : _onSubmit,
                 ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    const Expanded(child: Divider()),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Text('atau',
-                          style: AppTextStyles.caption
-                              .copyWith(color: AppColors.textSecondary)),
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: _loading
+                      ? null
+                      : () => setState(() {
+                            _isRegister = !_isRegister;
+                            _err = null;
+                          }),
+                  child: Text(
+                    _isRegister
+                        ? 'Sudah punya akun? Masuk di sini'
+                        : 'Belum punya akun? Daftar di sini',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.accentBlueLight,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const Expanded(child: Divider()),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                PrimaryButton.outlined(
-                  text: 'Masuk dengan Google',
-                  leadingIcon: Text(
-                    'G',
-                    style: AppTextStyles.bodyStrong
-                        .copyWith(fontSize: 18, color: Colors.red[600]),
                   ),
-                  onPressed: _onLogin,
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 16),
                 Text(
                   'Login wajib untuk mengakses fitur aplikasi',
                   textAlign: TextAlign.center,

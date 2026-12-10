@@ -1,9 +1,47 @@
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from app.database import get_db
+from app.models import TrackedCity, WeatherRule
 from app.schemas import DailyForecastResponse, HourlyForecastResponse, WeatherResponse
 from app.weather_service import OpenWeatherService
 
 router = APIRouter(prefix="/api/v1/weather", tags=["weather"])
+
+
+@router.get("/tracked-cities")
+def public_tracked_cities(db: Session = Depends(get_db)) -> list[dict]:
+    """Return tracked cities ordered by search frequency."""
+    rows = db.scalars(select(TrackedCity).order_by(TrackedCity.search_count.desc(), TrackedCity.id)).all()
+    return [
+        {
+            "id": r.id,
+            "city": r.city,
+            "country_code": r.country_code,
+            "latitude": r.latitude,
+            "longitude": r.longitude,
+            "search_count": r.search_count,
+            "last_searched_at": r.last_searched_at,
+        }
+        for r in rows
+    ]
+
+
+@router.get("/rules")
+def public_weather_rules(db: Session = Depends(get_db)) -> list[dict]:
+    """Return active weather risk rules for the mobile application."""
+    rows = db.scalars(select(WeatherRule).order_by(WeatherRule.id)).all()
+    return [
+        {
+            "id": r.id,
+            "name": r.name,
+            "min_temperature": r.min_temperature,
+            "max_temperature": r.max_temperature,
+            "level": r.level,
+        }
+        for r in rows
+    ]
 
 
 @router.get("/current", response_model=WeatherResponse)

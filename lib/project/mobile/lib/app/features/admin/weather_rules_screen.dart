@@ -38,7 +38,7 @@ class WeatherRulesScreen extends ConsumerWidget {
             return r;
           }).toList();
 
-          ref.read(weatherRulesProvider.notifier).state = updated;
+          ref.read(weatherRulesProvider.notifier).setRules(updated);
 
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Aturan berhasil diperbarui')),

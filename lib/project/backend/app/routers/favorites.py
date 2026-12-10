@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -27,6 +27,22 @@ def add_favorite(payload: FavoriteCityCreate, db: Session = Depends(get_db)) -> 
     db.commit()
     db.refresh(favorite)
     return favorite
+
+
+@router.delete("/by-city", status_code=204)
+def remove_favorite_by_city(
+    user_id: int = Query(gt=0),
+    city: str = Query(min_length=1, max_length=120),
+    db: Session = Depends(get_db),
+) -> None:
+    favorite = db.scalar(select(FavoriteCity).where(
+        FavoriteCity.user_id == user_id,
+        FavoriteCity.city.ilike(city.strip()),
+    ))
+    if favorite is None:
+        raise HTTPException(status_code=404, detail="Favorit tidak ditemukan")
+    db.delete(favorite)
+    db.commit()
 
 
 @router.delete("/{favorite_id}", status_code=204)

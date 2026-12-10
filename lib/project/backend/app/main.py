@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import Base, engine
-from app.routers import admin, favorites, weather
-from app.models import WeatherRule
+from app.routers import admin, auth, favorites, weather
+from app.routers.auth import hash_password
+from app.models import Role, User, WeatherRule
 import app.models  # noqa: F401 - register ORM tables before create_all
 
 
@@ -22,7 +23,18 @@ async def lifespan(_: FastAPI):
                 WeatherRule(name="Normal", min_temperature=20, max_temperature=30, level="moderate"),
                 WeatherRule(name="Panas", min_temperature=30, max_temperature=100, level="high"),
             ])
-            session.commit()
+        if session.scalar(select(Role.id).limit(1)) is None:
+            session.add_all([
+                Role(name="admin", description="Administrator sistem penuh", permissions="manage_users,manage_roles,manage_rules,manage_cities,view_logs"),
+                Role(name="user", description="Pengguna aplikasi mobile", permissions="view_weather,manage_favorites"),
+            ])
+        if session.scalar(select(User.id).limit(1)) is None:
+            session.add_all([
+                User(name="Andi Pratama", email="andi@gmail.com", password_hash=hash_password("user123"), role="user", is_active=True),
+                User(name="Dewi Lestari", email="dewi.l@gmail.com", password_hash=hash_password("user123"), role="user", is_active=True),
+                User(name="Administrator", email="admin@weatherinsight.id", password_hash=hash_password("admin123"), role="admin", is_active=True),
+            ])
+        session.commit()
     yield
 
 
@@ -34,6 +46,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(auth.router)
 app.include_router(weather.router)
 app.include_router(favorites.router)
 app.include_router(admin.router)
