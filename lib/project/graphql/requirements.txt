@@ -1,0 +1,5 @@
+fastapi>=0.115.12
+uvicorn[standard]>=0.34.0
+strawberry-graphql[fastapi]>=0.262.4
+httpx>=0.28.1
+pydantic-settings>=2.7.1

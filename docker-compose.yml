@@ -29,6 +29,18 @@ services:
       postgres:
         condition: service_healthy
 
+  graphql:
+    build: ./lib/project/graphql
+    environment:
+      BACKEND_BASE_URL: http://api:8000
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./lib/project/graphql/app:/app/app
+    depends_on:
+      - api
+
   web-admin:
     build: ./lib/project/admin
     environment:
