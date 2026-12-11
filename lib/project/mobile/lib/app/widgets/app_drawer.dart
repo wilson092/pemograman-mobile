@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:pemob/project/mobile/lib/app/core/theme/app_colors.dart';
 import 'package:pemob/project/mobile/lib/app/core/theme/app_text_styles.dart';
 import 'package:pemob/project/mobile/lib/app/data/providers.dart';
@@ -51,11 +52,19 @@ class AppDrawer extends ConsumerWidget {
                 'Keluar',
                 style: AppTextStyles.bodyStrong.copyWith(color: AppColors.error),
               ),
-              onTap: () {
+              onTap: () async {
+                try {
+                  await GoogleSignIn().signOut();
+                } catch (_) {
+                  // Ignore signOut errors on platforms without Play Services.
+                }
                 ref.read(currentUserProvider.notifier).state = null;
+                ref.read(authTokenProvider.notifier).state = null;
                 ref.read(favoriteCitiesProvider.notifier).clear();
-                Navigator.of(context).pop();
-                context.go('/login');
+                if (context.mounted) {
+                  Navigator.of(context).pop();
+                  context.go('/login');
+                }
               },
             ),
           ],

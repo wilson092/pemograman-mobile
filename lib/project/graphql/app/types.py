@@ -99,6 +99,7 @@ class TrackedCityType:
     latitude: float
     longitude: float
     search_count: int
+    last_searched_by: str | None
     last_searched_at: str | None
 
     @classmethod
@@ -111,6 +112,7 @@ class TrackedCityType:
             latitude=float(data.get("latitude", 0.0)),
             longitude=float(data.get("longitude", 0.0)),
             search_count=int(data.get("search_count", 1)),
+            last_searched_by=data.get("last_searched_by"),
             last_searched_at=str(last_searched) if last_searched is not None else None,
         )
 
@@ -136,3 +138,33 @@ class FavoriteCityType:
 class DeleteResultType:
     success: bool
     message: str
+
+
+@strawberry.type
+class AuthUserType:
+    id: int
+    name: str
+    email: str
+    role: str
+    is_active: bool
+
+
+@strawberry.type
+class AuthPayloadType:
+    access_token: str
+    token_type: str
+    user: AuthUserType
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "AuthPayloadType":
+        return cls(
+            access_token=data["access_token"],
+            token_type=data.get("token_type", "bearer"),
+            user=AuthUserType(
+                id=int(data["id"]),
+                name=data["name"],
+                email=data["email"],
+                role=data.get("role", "user"),
+                is_active=bool(data.get("is_active", True)),
+            ),
+        )

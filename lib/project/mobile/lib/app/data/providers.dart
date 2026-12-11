@@ -18,7 +18,11 @@ import 'package:pemob/project/mobile/lib/app/data/risk_rules.dart';
 
 final weatherRepositoryProvider = Provider<WeatherRepository>((ref) {
   const useMock = bool.fromEnvironment('USE_MOCK_WEATHER', defaultValue: false);
-  return useMock ? MockWeatherRepository() : GraphqlWeatherRepository();
+  return useMock
+      ? MockWeatherRepository()
+      : GraphqlWeatherRepository(
+          tokenProvider: () => ref.read(authTokenProvider),
+        );
 });
 
 final weatherRulesRepositoryProvider = Provider<WeatherRulesRepository>((ref) {
@@ -34,6 +38,7 @@ final favoritesRepositoryProvider = Provider<FavoritesRepository>((ref) {
 });
 
 final currentUserProvider = StateProvider<AppUser?>((ref) => null);
+final authTokenProvider = StateProvider<String?>((ref) => null);
 
 final adminRepositoryProvider = Provider<AdminRepository>((ref) {
   return MockAdminRepository();
@@ -90,7 +95,10 @@ final hourlyForecastProvider =
   const useMock = bool.fromEnvironment('USE_MOCK_WEATHER', defaultValue: false);
   final repository = useMock
       ? MockWeatherRepository()
-      : GraphqlWeatherRepository(forecastCity: city);
+      : GraphqlWeatherRepository(
+          forecastCity: city,
+          tokenProvider: () => ref.read(authTokenProvider),
+        );
   return repository.getHourlyForecast();
 });
 
@@ -99,7 +107,10 @@ final dailyForecastProvider = FutureProvider<List<DailyForecast>>((ref) async {
   const useMock = bool.fromEnvironment('USE_MOCK_WEATHER', defaultValue: false);
   final repository = useMock
       ? MockWeatherRepository()
-      : GraphqlWeatherRepository(forecastCity: city);
+      : GraphqlWeatherRepository(
+          forecastCity: city,
+          tokenProvider: () => ref.read(authTokenProvider),
+        );
   return repository.getDailyForecast();
 });
 

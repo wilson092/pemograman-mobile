@@ -52,6 +52,7 @@ def _serialize_api_log(row: ApiLog) -> dict:
         "id": row.id,
         "provider": row.provider,
         "endpoint": row.endpoint,
+        "city": row.city,
         "status_code": row.status_code,
         "latency_ms": row.latency_ms,
         "created_at": row.created_at,
@@ -325,6 +326,7 @@ def delete_activity_log(log_id: int, db: Session = Depends(get_db)) -> Response:
 class ApiLogPayload(BaseModel):
     provider: str = Field(min_length=1, max_length=60)
     endpoint: str = Field(min_length=1, max_length=255)
+    city: str | None = Field(default=None, max_length=120)
     status_code: int = Field(ge=100, le=599)
     latency_ms: int = Field(ge=0)
 
@@ -340,6 +342,7 @@ def create_api_log(payload: ApiLogPayload, db: Session = Depends(get_db)) -> dic
     row = ApiLog(
         provider=payload.provider.strip(),
         endpoint=payload.endpoint.strip(),
+        city=payload.city.strip() if payload.city and payload.city.strip() else None,
         status_code=payload.status_code,
         latency_ms=payload.latency_ms,
     )
@@ -358,6 +361,7 @@ def update_api_log(log_id: int, payload: ApiLogPayload, db: Session = Depends(ge
 
     row.provider = payload.provider.strip()
     row.endpoint = payload.endpoint.strip()
+    row.city = payload.city.strip() if payload.city and payload.city.strip() else None
     row.status_code = payload.status_code
     row.latency_ms = payload.latency_ms
     _log_activity(db, "API_LOG_UPDATED", f"Memperbarui API log #{row.id} ({row.provider} {row.endpoint})")
@@ -461,6 +465,7 @@ def _serialize_tracked_city(row: TrackedCity) -> dict:
         "latitude": row.latitude,
         "longitude": row.longitude,
         "search_count": row.search_count,
+        "last_searched_by": row.last_searched_by,
         "last_searched_at": row.last_searched_at,
     }
 
@@ -471,6 +476,7 @@ class TrackedCityPayload(BaseModel):
     latitude: float = 0.0
     longitude: float = 0.0
     search_count: int = Field(default=1, ge=1)
+    last_searched_by: str | None = Field(default=None, max_length=255)
 
 
 @router.get("/tracked-cities")
@@ -490,6 +496,7 @@ def create_tracked_city(payload: TrackedCityPayload, db: Session = Depends(get_d
         latitude=payload.latitude,
         longitude=payload.longitude,
         search_count=payload.search_count,
+        last_searched_by=payload.last_searched_by.strip() if payload.last_searched_by and payload.last_searched_by.strip() else "Admin",
     )
     db.add(row)
     _log_activity(db, "TRACKED_CITY_CREATED", f"Menambahkan kota terpantau {row.city}")
@@ -512,6 +519,8 @@ def update_tracked_city(city_id: int, payload: TrackedCityPayload, db: Session =
     row.latitude = payload.latitude
     row.longitude = payload.longitude
     row.search_count = payload.search_count
+    if payload.last_searched_by is not None:
+        row.last_searched_by = payload.last_searched_by.strip() or None
     _log_activity(db, "TRACKED_CITY_UPDATED", f"Memperbarui kota terpantau {row.city}")
     db.commit()
     db.refresh(row)

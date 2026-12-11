@@ -1,7 +1,7 @@
 import strawberry
 
 from app.client import BackendApiClient
-from app.types import DeleteResultType, FavoriteCityType, TrackedCityType
+from app.types import AuthPayloadType, DeleteResultType, FavoriteCityType, TrackedCityType
 
 
 @strawberry.type
@@ -47,3 +47,8 @@ class Mutation:
     async def remove_favorite_city(self, user_id: int, city: str) -> DeleteResultType:
         await BackendApiClient().remove_favorite_city(user_id=user_id, city=city)
         return DeleteResultType(success=True, message=f"Kota favorit {city} berhasil dihapus")
+
+    @strawberry.mutation
+    async def login_with_google(self, id_token: str) -> AuthPayloadType:
+        data = await BackendApiClient().login_with_google(id_token)
+        return AuthPayloadType.from_dict(data)

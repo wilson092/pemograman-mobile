@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:pemob/project/mobile/lib/app/core/config/api_config.dart';
 import 'package:pemob/project/mobile/lib/app/core/constants/app_dimensions.dart';
 import 'package:pemob/project/mobile/lib/app/core/theme/app_colors.dart';
 import 'package:pemob/project/mobile/lib/app/core/theme/app_text_styles.dart';
@@ -34,6 +36,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _completeSignIn(AppUser user, String? accessToken) async {
+    ref.read(currentUserProvider.notifier).state = user;
+    ref.read(authTokenProvider.notifier).state = accessToken;
+    await ref.read(favoriteCitiesProvider.notifier).loadForUser(user.id);
+
+    if (!mounted) return;
+    context.go(user.role == UserRole.admin ? '/admin' : '/home');
+  }
+
   Future<void> _onSubmit() async {
     if (_loading) return;
     final email = _email.text.trim();
@@ -60,14 +71,50 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ? await authRepo.register(name: name, email: email, password: password)
           : await authRepo.login(email, password);
 
-      ref.read(currentUserProvider.notifier).state = user;
-      await ref.read(favoriteCitiesProvider.notifier).loadForUser(user.id);
-
-      if (!mounted) return;
-      context.go(user.role == UserRole.admin ? '/admin' : '/home');
+      await _completeSignIn(user, authRepo.lastAccessToken);
     } on AuthException catch (error) {
       if (!mounted) return;
       setState(() => _err = error.message);
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<void> _onGoogleLogin() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
+
+    try {
+      final googleSignIn = GoogleSignIn(
+        serverClientId: ApiConfig.googleServerClientId,
+        scopes: const ['email', 'profile'],
+      );
+      final account = await googleSignIn.signIn();
+      if (account == null) {
+        if (mounted) setState(() => _loading = false);
+        return;
+      }
+
+      final authentication = await account.authentication;
+      final idToken = authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw AuthException('Google tidak mengembalikan ID Token');
+      }
+
+      final authRepo = ref.read(authRepositoryProvider);
+      final user = await authRepo.loginWithGoogle(idToken);
+      await _completeSignIn(user, authRepo.lastAccessToken);
+    } on AuthException catch (error) {
+      if (!mounted) return;
+      setState(() => _err = error.message);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _err = 'Gagal masuk dengan Google: $error');
     } finally {
       if (mounted) {
         setState(() => _loading = false);
@@ -179,6 +226,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onPressed: _loading ? () {} : _onSubmit,
                 ),
                 const SizedBox(height: 16),
+                Row(
+                  children: [
+                    const Expanded(child: Divider()),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text('atau',
+                          style: AppTextStyles.caption
+                              .copyWith(color: AppColors.textSecondary)),
+                    ),
+                    const Expanded(child: Divider()),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                PrimaryButton.outlined(
+                  text: 'Masuk dengan Google',
+                  leadingIcon: Text(
+                    'G',
+                    style: AppTextStyles.bodyStrong
+                        .copyWith(fontSize: 18, color: Colors.red[600]),
+                  ),
+                  onPressed: _loading ? () {} : _onGoogleLogin,
+                ),
+                const SizedBox(height: 12),
                 TextButton(
                   onPressed: _loading
                       ? null
@@ -196,7 +266,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Text(
                   'Login wajib untuk mengakses fitur aplikasi',
                   textAlign: TextAlign.center,

@@ -8,8 +8,9 @@ class BackendApiError(RuntimeError):
 
 
 class BackendApiClient:
-    def __init__(self, base_url: str | None = None):
+    def __init__(self, base_url: str | None = None, authorization: str | None = None):
         self.base_url = (base_url or settings.backend_base_url).rstrip("/")
+        self.authorization = authorization
 
     async def request(
         self,
@@ -19,8 +20,11 @@ class BackendApiClient:
         params: dict | None = None,
         json: dict | None = None,
     ) -> dict | list | None:
+        headers = {}
+        if self.authorization:
+            headers["Authorization"] = self.authorization
         async with httpx.AsyncClient(base_url=self.base_url, timeout=12.0) as client:
-            response = await client.request(method, path, params=params, json=json)
+            response = await client.request(method, path, params=params, json=json, headers=headers)
 
         if response.status_code >= 400:
             detail = f"Backend API error ({response.status_code})"
@@ -103,3 +107,12 @@ class BackendApiClient:
             "/api/v1/favorites/by-city",
             params={"user_id": user_id, "city": city},
         )
+
+    async def login_with_google(self, id_token: str) -> dict:
+        data = await self.request(
+            "POST",
+            "/auth/google",
+            json={"id_token": id_token},
+        )
+        assert isinstance(data, dict)
+        return data

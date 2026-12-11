@@ -7,24 +7,34 @@ import 'package:pemob/project/mobile/lib/app/data/models/weather_data.dart';
 import 'package:pemob/project/mobile/lib/app/data/repositories/weather_repository.dart';
 
 class ApiWeatherRepository implements WeatherRepository {
-  ApiWeatherRepository(
-      {http.Client? client, String? baseUrl, this.forecastCity = 'Jakarta'})
-      : _client = client ?? http.Client(),
+  ApiWeatherRepository({
+    http.Client? client,
+    String? baseUrl,
+    this.forecastCity = 'Jakarta',
+    String? Function()? tokenProvider,
+  })  : _client = client ?? http.Client(),
         _baseUrl = (baseUrl ??
                 const String.fromEnvironment(
                   'WEATHER_API_URL',
                   defaultValue: 'http://10.0.2.2:8000',
                 ))
-            .replaceAll(RegExp(r'/$'), '');
+            .replaceAll(RegExp(r'/$'), ''),
+        _tokenProvider = tokenProvider;
 
   final http.Client _client;
   final String _baseUrl;
   final String forecastCity;
+  final String? Function()? _tokenProvider;
   String? lastError;
 
   Future<Map<String, dynamic>> _get(String path) async {
+    final headers = <String, String>{};
+    final token = _tokenProvider?.call();
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
     final response = await _client
-        .get(Uri.parse('$_baseUrl$path'))
+        .get(Uri.parse('$_baseUrl$path'), headers: headers)
         .timeout(const Duration(seconds: 12));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       var detail = 'Weather API returned ${response.statusCode}';

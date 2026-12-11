@@ -12,4 +12,8 @@ class ApiConfig {
         'GRAPHQL_URL',
         defaultValue: 'http://10.0.2.2:8001/graphql',
       ).replaceAll(RegExp(r'/$'), '');
+
+  /// Web Client ID untuk Google Sign-In (serverClientId).
+  static const String googleServerClientId =
+      '653759599346-vr3dpnrfmncdke6k819sdcc4uddbgfpr.apps.googleusercontent.com';
 }

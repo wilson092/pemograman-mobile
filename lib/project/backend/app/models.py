@@ -55,6 +55,7 @@ class ApiLog(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     provider: Mapped[str] = mapped_column(String(60))
     endpoint: Mapped[str] = mapped_column(String(255))
+    city: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
     status_code: Mapped[int] = mapped_column(Integer)
     latency_ms: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
@@ -79,6 +80,7 @@ class TrackedCity(Base):
     latitude: Mapped[float] = mapped_column(Float, default=0.0)
     longitude: Mapped[float] = mapped_column(Float, default=0.0)
     search_count: Mapped[int] = mapped_column(Integer, default=1)
+    last_searched_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
     last_searched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), index=True)
 
 

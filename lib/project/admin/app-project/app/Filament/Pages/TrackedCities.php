@@ -35,6 +35,7 @@ class TrackedCities extends Page implements HasTable
                 TextColumn::make('latitude')->label('Latitude')->numeric(decimalPlaces: 4),
                 TextColumn::make('longitude')->label('Longitude')->numeric(decimalPlaces: 4),
                 TextColumn::make('search_count')->label('Jumlah Pencarian')->badge()->color('success')->sortable(),
+                TextColumn::make('last_searched_by')->label('Dicari Terakhir Oleh')->placeholder('Guest')->searchable()->sortable(),
                 TextColumn::make('last_searched_at')->label('Terakhir Dicari')->dateTime()->sortable(),
             ])
             ->headerActions([

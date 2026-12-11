@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.database import SessionLocal
-from app.models import ApiLog, TrackedCity, WeatherCache
+from app.models import ActivityLog, ApiLog, TrackedCity, WeatherCache
 from app.schemas import DailyForecastResponse, HourlyForecastResponse, WeatherResponse
 
 _CACHE_TTL_MINUTES = 10
@@ -32,14 +32,23 @@ def get_critical_pollutant(components: dict[str, float]) -> tuple[str, str]:
     return name, f"{name} ({concentration:g} µg/m³)"
 
 
-def _record_api_log(provider: str, endpoint: str, status_code: int, latency_ms: int) -> None:
+def _record_api_log(
+    provider: str,
+    endpoint: str,
+    status_code: int,
+    latency_ms: int,
+    city: str | None = None,
+) -> None:
     """Persist an external API call log without interrupting weather responses."""
     try:
+        clean_city = city.strip()[:120] if city and city.strip() else None
+        formatted_endpoint = f"{endpoint}?city={clean_city}" if clean_city else endpoint
         with SessionLocal() as db:
             db.add(
                 ApiLog(
                     provider=provider,
-                    endpoint=endpoint[:255],
+                    endpoint=formatted_endpoint[:255],
+                    city=clean_city,
                     status_code=status_code,
                     latency_ms=max(0, latency_ms),
                 )
@@ -88,7 +97,13 @@ def _save_cached_payload(cache_key: str, payload: dict) -> None:
         pass
 
 
-def _record_tracked_city(city: str, country_code: str, latitude: float, longitude: float) -> None:
+def _record_tracked_city(
+    city: str,
+    country_code: str,
+    latitude: float,
+    longitude: float,
+    searched_by: str = "Guest",
+) -> None:
     """Record or increment a user-searched city in tracked_cities."""
     clean_city = city.strip()
     if not clean_city:
@@ -104,6 +119,7 @@ def _record_tracked_city(city: str, country_code: str, latitude: float, longitud
                         latitude=latitude,
                         longitude=longitude,
                         search_count=1,
+                        last_searched_by=searched_by[:255],
                     )
                 )
             else:
@@ -111,7 +127,27 @@ def _record_tracked_city(city: str, country_code: str, latitude: float, longitud
                 row.country_code = (country_code or row.country_code or "ID")[:2].upper()
                 row.latitude = latitude
                 row.longitude = longitude
+                row.last_searched_by = searched_by[:255]
                 row.last_searched_at = datetime.now(timezone.utc)
+            db.commit()
+    except Exception:
+        pass
+
+
+def _record_city_search_activity(city: str, country_code: str, actor_email: str = "Guest") -> None:
+    """Record CITY_SEARCH in activity_logs for every user/guest weather search."""
+    clean_city = city.strip()
+    if not clean_city:
+        return
+    try:
+        with SessionLocal() as db:
+            db.add(
+                ActivityLog(
+                    action_code="CITY_SEARCH",
+                    message=f"Mencari cuaca kota: {clean_city} ({(country_code or 'ID').upper()})",
+                    actor_email=(actor_email or "Guest")[:255],
+                )
+            )
             db.commit()
     except Exception:
         pass
@@ -122,7 +158,7 @@ class OpenWeatherService:
         self.api_key = api_key if api_key is not None else settings.openweather_api_key
         self.client = client
 
-    async def _get(self, endpoint: str, **params: object) -> dict:
+    async def _get(self, endpoint: str, city_label: str | None = None, **params: object) -> dict:
         cache_key = _build_cache_key(endpoint, params)
         cached = _get_cached_payload(cache_key)
         if cached is not None:
@@ -156,12 +192,13 @@ class OpenWeatherService:
             raise HTTPException(status_code=502, detail="Tidak dapat menghubungi layanan OpenWeather") from error
         finally:
             latency_ms = int((time.perf_counter() - started) * 1000)
-            _record_api_log("openweather", f"/{endpoint}", status_code, latency_ms)
+            _record_api_log("openweather", f"/{endpoint}", status_code, latency_ms, city=city_label)
 
-    async def current(self, city: str) -> WeatherResponse:
-        data = await self._get("weather", q=city)
+    async def current(self, city: str, actor_email: str = "Guest") -> WeatherResponse:
+        data = await self._get("weather", city_label=city, q=city)
         weather = await self._weather_response(data, city)
-        _record_tracked_city(weather.city, weather.country_code, weather.latitude, weather.longitude)
+        _record_tracked_city(weather.city, weather.country_code, weather.latitude, weather.longitude, searched_by=actor_email)
+        _record_city_search_activity(weather.city, weather.country_code, actor_email=actor_email)
         return weather
 
     async def _weather_response(self, data: dict, fallback_city: str) -> WeatherResponse:
@@ -175,7 +212,10 @@ class OpenWeatherService:
         aqi_details = ""
         try:
             air_data = await self._get(
-                "air_pollution", lat=coords["lat"], lon=coords["lon"]
+                "air_pollution",
+                city_label=data.get("name", fallback_city),
+                lat=coords["lat"],
+                lon=coords["lon"],
             )
             air_item = (air_data.get("list") or [{}])[0]
             components = air_item.get("components") or {}
@@ -208,7 +248,12 @@ class OpenWeatherService:
             aqi_details=aqi_details,
         )
 
-    async def current_near_coordinates(self, latitude: float, longitude: float) -> WeatherResponse:
+    async def current_near_coordinates(
+        self,
+        latitude: float,
+        longitude: float,
+        actor_email: str = "Guest",
+    ) -> WeatherResponse:
         """Reverse-geocode a map point, then return weather for the named locality."""
         if not self.api_key:
             raise HTTPException(status_code=503, detail="OPENWEATHER_API_KEY belum dikonfigurasi")
@@ -240,15 +285,17 @@ class OpenWeatherService:
         # Fetch conditions at the tapped point itself. Do not turn a reverse-
         # geocoded locality name into a city-search query: OpenWeather's city
         # search may not recognize smaller localities even when geocoding does.
-        data = await self._get("weather", lat=latitude, lon=longitude)
+        data = await self._get("weather", city_label=name, lat=latitude, lon=longitude)
         weather = await self._weather_response(data, name)
+        _record_tracked_city(name, weather.country_code, latitude, longitude, searched_by=actor_email)
+        _record_city_search_activity(name, weather.country_code, actor_email=actor_email)
         # Keep the reverse-geocoded locality label and exact tapped marker point.
         return weather.model_copy(
             update={"latitude": latitude, "longitude": longitude, "city": name}
         )
 
     async def forecast(self, city: str) -> tuple[list[HourlyForecastResponse], list[DailyForecastResponse]]:
-        data = await self._get("forecast", q=city, cnt=40)
+        data = await self._get("forecast", city_label=city, q=city, cnt=40)
         entries = data.get("list", [])
         hourly: list[HourlyForecastResponse] = []
         daily_groups: dict[str, list[dict]] = {}

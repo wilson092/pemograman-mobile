@@ -26,15 +26,64 @@ class ActivityLogs extends Page implements HasTable
     protected static ?string $title = 'Activity Logs';
     protected string $view = 'filament.pages.activity-logs';
 
+    public string $filterActionCode = '';
+    public string $filterActorEmail = '';
+    public string $filterDateFrom = '';
+    public string $filterDateUntil = '';
+
+    public function resetFilters(): void
+    {
+        $this->filterActionCode = '';
+        $this->filterActorEmail = '';
+        $this->filterDateFrom = '';
+        $this->filterDateUntil = '';
+        $this->resetTable();
+    }
+
+    protected function getFilteredLogs(): array
+    {
+        $rows = $this->adminApiGet('/api/v1/admin/activity-logs');
+
+        return array_values(array_filter($rows, function (array $row): bool {
+            if ($this->filterActionCode !== '' && ($row['action_code'] ?? '') !== $this->filterActionCode) {
+                return false;
+            }
+            if ($this->filterActorEmail !== '') {
+                $actor = strtolower((string) ($row['actor_email'] ?? 'guest'));
+                if (! str_contains($actor, strtolower(trim($this->filterActorEmail)))) {
+                    return false;
+                }
+            }
+            $createdAt = substr((string) ($row['created_at'] ?? ''), 0, 10);
+            if ($this->filterDateFrom !== '' && $createdAt !== '' && $createdAt < $this->filterDateFrom) {
+                return false;
+            }
+            if ($this->filterDateUntil !== '' && $createdAt !== '' && $createdAt > $this->filterDateUntil) {
+                return false;
+            }
+
+            return true;
+        }));
+    }
+
     public function table(Table $table): Table
     {
         return $table
-            ->records(fn (): array => $this->adminApiGet('/api/v1/admin/activity-logs'))
+            ->records(fn (): array => $this->getFilteredLogs())
             ->columns([
                 TextColumn::make('created_at')->label('Waktu')->dateTime()->sortable(),
-                TextColumn::make('action_code')->label('Kode aksi')->badge()->searchable(),
+                TextColumn::make('action_code')->label('Kode aksi')->badge()
+                    ->color(fn (?string $state): string => match (strtoupper((string) $state)) {
+                        'CITY_SEARCH' => 'success',
+                        'USER_LOGIN', 'GOOGLE_LOGIN' => 'info',
+                        'GOOGLE_REGISTER', 'USER_REGISTERED' => 'primary',
+                        'WEATHER_RULE_UPDATED' => 'warning',
+                        'USER_DELETED', 'WEATHER_RULE_DELETED', 'API_LOG_DELETED' => 'danger',
+                        default => 'gray',
+                    })
+                    ->searchable(),
                 TextColumn::make('message')->label('Pesan')->wrap()->searchable(),
-                TextColumn::make('actor_email')->label('Aktor')->placeholder('—')->searchable(),
+                TextColumn::make('actor_email')->label('Aktor')->placeholder('Guest')->searchable(),
             ])
             ->headerActions([
                 Action::make('create')
@@ -43,7 +92,7 @@ class ActivityLogs extends Page implements HasTable
                     ->schema([
                         Grid::make(2)->schema([
                             TextInput::make('action_code')->label('Kode aksi')->required()->maxLength(80),
-                            TextInput::make('actor_email')->label('Email aktor (opsional)')->email()->maxLength(255),
+                            TextInput::make('actor_email')->label('Email aktor (opsional)')->maxLength(255),
                             Textarea::make('message')->label('Pesan')->required()->maxLength(500)->columnSpanFull(),
                         ]),
                     ])
@@ -71,7 +120,7 @@ class ActivityLogs extends Page implements HasTable
                     ->schema([
                         Grid::make(2)->schema([
                             TextInput::make('action_code')->label('Kode aksi')->required()->maxLength(80),
-                            TextInput::make('actor_email')->label('Email aktor (opsional)')->email()->maxLength(255),
+                            TextInput::make('actor_email')->label('Email aktor (opsional)')->maxLength(255),
                             Textarea::make('message')->label('Pesan')->required()->maxLength(500)->columnSpanFull(),
                         ]),
                     ])

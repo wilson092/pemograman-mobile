@@ -32,6 +32,7 @@ class ApiLogs extends Page implements HasTable
             ->columns([
                 TextColumn::make('created_at')->label('Waktu')->dateTime()->sortable(),
                 TextColumn::make('provider')->label('Provider')->searchable(),
+                TextColumn::make('city')->label('Kota')->badge()->color('info')->placeholder('—')->searchable()->sortable(),
                 TextColumn::make('endpoint')->label('Endpoint')->searchable()->wrap(),
                 TextColumn::make('status_code')->label('Status')->badge()
                     ->color(fn ($state): string => (int) $state < 400 ? 'success' : 'danger'),

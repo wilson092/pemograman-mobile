@@ -20,6 +20,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-weatherinsight}:${POSTGRES_PASSWORD:-weatherinsight_dev}@postgres:5432/${POSTGRES_DB:-weatherinsight}
       OPENWEATHER_API_KEY: ${OPENWEATHER_API_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8000,http://localhost:5173}
     ports:
       - "8000:8000"

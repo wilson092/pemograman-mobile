@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -16,6 +16,9 @@ import app.models  # noqa: F401 - register ORM tables before create_all
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE api_logs ADD COLUMN IF NOT EXISTS city VARCHAR(120)"))
+        conn.execute(text("ALTER TABLE tracked_cities ADD COLUMN IF NOT EXISTS last_searched_by VARCHAR(255)"))
     with Session(engine) as session:
         if session.scalar(select(WeatherRule.id).limit(1)) is None:
             session.add_all([
@@ -47,6 +50,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth.router)
+app.include_router(auth.root_auth_router)
 app.include_router(weather.router)
 app.include_router(favorites.router)
 app.include_router(admin.router)

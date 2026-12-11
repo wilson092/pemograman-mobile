@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import TrackedCity, WeatherRule
+from app.routers.auth import get_optional_actor
 from app.schemas import DailyForecastResponse, HourlyForecastResponse, WeatherResponse
 from app.weather_service import OpenWeatherService
 
@@ -22,6 +23,7 @@ def public_tracked_cities(db: Session = Depends(get_db)) -> list[dict]:
             "latitude": r.latitude,
             "longitude": r.longitude,
             "search_count": r.search_count,
+            "last_searched_by": r.last_searched_by,
             "last_searched_at": r.last_searched_at,
         }
         for r in rows
@@ -45,16 +47,20 @@ def public_weather_rules(db: Session = Depends(get_db)) -> list[dict]:
 
 
 @router.get("/current", response_model=WeatherResponse)
-async def current_weather(city: str = Query(min_length=1, max_length=120)) -> WeatherResponse:
-    return await OpenWeatherService().current(city)
+async def current_weather(
+    city: str = Query(min_length=1, max_length=120),
+    actor_email: str = Depends(get_optional_actor),
+) -> WeatherResponse:
+    return await OpenWeatherService().current(city, actor_email=actor_email)
 
 
 @router.get("/current/near", response_model=WeatherResponse)
 async def current_weather_near(
     lat: float = Query(ge=-90, le=90),
     lon: float = Query(ge=-180, le=180),
+    actor_email: str = Depends(get_optional_actor),
 ) -> WeatherResponse:
-    return await OpenWeatherService().current_near_coordinates(lat, lon)
+    return await OpenWeatherService().current_near_coordinates(lat, lon, actor_email=actor_email)
 
 
 @router.get("/forecast")

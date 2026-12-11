@@ -20,6 +20,10 @@ class AdminDashboard extends Dashboard
 
     public function getWidgets(): array
     {
-        return [\App\Filament\Widgets\AdminOverview::class];
+        return [
+            \App\Filament\Widgets\AdminOverview::class,
+            \App\Filament\Widgets\RecentCitySearches::class,
+            \App\Filament\Widgets\TopTrackedCities::class,
+        ];
     }
 }

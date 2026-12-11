@@ -12,13 +12,16 @@ class GraphqlWeatherRepository implements WeatherRepository {
     http.Client? client,
     String? graphqlUrl,
     this.forecastCity = 'Jakarta',
+    String? Function()? tokenProvider,
   })  : _client = client ?? http.Client(),
         _graphqlUrl = (graphqlUrl ?? ApiConfig.graphqlUrl)
-            .replaceAll(RegExp(r'/$'), '');
+            .replaceAll(RegExp(r'/$'), ''),
+        _tokenProvider = tokenProvider;
 
   final http.Client _client;
   final String _graphqlUrl;
   final String forecastCity;
+  final String? Function()? _tokenProvider;
   String? lastError;
 
   static const String _weatherQuery = r'''
@@ -85,10 +88,15 @@ class GraphqlWeatherRepository implements WeatherRepository {
     String document,
     Map<String, dynamic> variables,
   ) async {
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    final token = _tokenProvider?.call();
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
     final response = await _client
         .post(
           Uri.parse(_graphqlUrl),
-          headers: {'Content-Type': 'application/json'},
+          headers: headers,
           body: jsonEncode({
             'query': document,
             'variables': variables,
