@@ -49,7 +49,6 @@ Saat ini aplikasi masih berupa **prototipe antarmuka**: tampilan dan alur naviga
 |---|---|
 | Business Requirement Document | [BRD - WeatherInsight Mobile.pdf](docs-project/BRD%20-%20WeatherInsight%20Mobile.pdf) |
 | Product Requirement Document | [PRD WeatherInsight Mobile.pdf](docs-project/PRD%20WeatherInsight%20Mobile.pdf) |
-| Desain Figma | https://www.figma.com/design/11AOeekQsNOjnykQvIHpL3/Mockup---WeatherInsight---Pemograman-Mobile-CR002?node-id=0-1&t=7HM2k9nTwd14BD7z-0 |
 
 ---
 
@@ -59,71 +58,34 @@ Wireframe berada di folder [`docs-project/wireframe/`](docs-project/wireframe/).
 
 ### 2.1 Sisi Pengguna
 
+Wireframe terbaru sisi pengguna mencakup seluruh layar serta rincian lima layar pengguna.
+
 <table>
   <tr>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Login%20WeatherInsight.png" alt="Wireframe Login" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Beranda%20Cuaca.png" alt="Wireframe Beranda" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Prakiraan%20%26%20Favorit.png" alt="Wireframe Prakiraan" height="420"></td>
+    <td align="center" valign="top" colspan="3"><img src="docs-project/wireframe/Wireframe_Semua_Layar.png" alt="Wireframe Semua Layar Pengguna" width="100%"></td>
   </tr>
   <tr>
-    <td align="center" valign="top"><b>Login</b></td>
-    <td align="center" valign="top"><b>Beranda Cuaca</b></td>
-    <td align="center" valign="top"><b>Prakiraan &amp; Favorit</b></td>
+    <td align="center" valign="top" colspan="3"><b>Semua Layar Pengguna</b></td>
   </tr>
   <tr>
-    <td align="center" valign="top"><sub>Otentikasi multi-peran</sub></td>
-    <td align="center" valign="top"><sub>Cuaca saat ini, angin, kelembapan, ISPU</sub></td>
-    <td align="center" valign="top"><sub>Prakiraan 3 jam &amp; 5 hari, kota favorit</sub></td>
+    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe_U1.png" alt="Wireframe U1" width="100%"></td>
+    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe_U2.png" alt="Wireframe U2" width="100%"></td>
+    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe_U3.png" alt="Wireframe U3" width="100%"></td>
   </tr>
   <tr>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Peta%20Cuaca%20%28Detail%20Lokasi%29.png" alt="Wireframe Peta" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Perbandingan%20Cuaca.png" alt="Wireframe Perbandingan" height="420"></td>
+    <td align="center" valign="top"><b>Wireframe U1</b></td>
+    <td align="center" valign="top"><b>Wireframe U2</b></td>
+    <td align="center" valign="top"><b>Wireframe U3</b></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe_U4.png" alt="Wireframe U4" width="100%"></td>
+    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe_U5.png" alt="Wireframe U5" width="100%"></td>
     <td width="33%"></td>
   </tr>
   <tr>
-    <td align="center" valign="top"><b>Peta Cuaca</b></td>
-    <td align="center" valign="top"><b>Perbandingan Cuaca</b></td>
+    <td align="center" valign="top"><b>Wireframe U4</b></td>
+    <td align="center" valign="top"><b>Wireframe U5</b></td>
     <td></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><sub>Peta spasial, pin risiko, pop-up cuaca</sub></td>
-    <td align="center" valign="top"><sub>Komparasi metrik 2 kota</sub></td>
-    <td></td>
-  </tr>
-</table>
-
-### 2.2 Sisi Administrator
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Admin%20-%20Dashboard%20Admin.png" alt="Wireframe Dashboard Admin" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Admin%20-%20Weather%20Rules.png" alt="Wireframe Weather Rules" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Admin%20-%20Manajemen%20Peran.png" alt="Wireframe Manajemen Peran" height="420"></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><b>Dashboard Admin</b></td>
-    <td align="center" valign="top"><b>Weather Rules</b></td>
-    <td align="center" valign="top"><b>Manajemen Peran</b></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><sub>Statistik, audit trail, status server</sub></td>
-    <td align="center" valign="top"><sub>Ambang batas risiko cuaca</sub></td>
-    <td align="center" valign="top"><sub>Distribusi peran Admin &amp; Pengguna</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Admin%20-%20Manajemen%20Pengguna.png" alt="Wireframe Manajemen Pengguna" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Admin%20-%20Log%20Aktivitas.png" alt="Wireframe Log Aktivitas" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/wireframe/Wireframe%20-%20Admin%20-%20Log%20API.png" alt="Wireframe Log API" height="420"></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><b>Manajemen Pengguna</b></td>
-    <td align="center" valign="top"><b>Log Aktivitas</b></td>
-    <td align="center" valign="top"><b>Log API</b></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><sub>Daftar &amp; status pengguna</sub></td>
-    <td align="center" valign="top"><sub>Audit trail sistem</sub></td>
-    <td align="center" valign="top"><sub>Endpoint &amp; latensi</sub></td>
   </tr>
 </table>
 
@@ -137,23 +99,18 @@ Mockup berada di folder [`docs-project/mockup/`](docs-project/mockup/).
 
 <table>
   <tr>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-%20Login%20WeatherInsight.png" alt="Mockup Login" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-Beranda%20-%20WeatherInsight.png" alt="Mockup Beranda" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-%20Prakiraan%20Cuaca%20%26%20Favorit.png" alt="Mockup Prakiraan" height="420"></td>
+    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/login.png" alt="Mockup Login" width="100%"></td>
+    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/beranda.png" alt="Mockup Beranda" width="100%"></td>
+    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/beranda2.png" alt="Mockup Beranda 2" width="100%"></td>
   </tr>
   <tr>
     <td align="center" valign="top"><b>Login</b></td>
     <td align="center" valign="top"><b>Beranda</b></td>
-    <td align="center" valign="top"><b>Prakiraan &amp; Favorit</b></td>
+    <td align="center" valign="top"><b>Beranda 2</b></td>
   </tr>
   <tr>
-    <td align="center" valign="top"><sub>Masuk sesuai peran</sub></td>
-    <td align="center" valign="top"><sub>Cuaca saat ini, analisis risiko, ISPU</sub></td>
-    <td align="center" valign="top"><sub>Prakiraan dan kota favorit</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-%20Peta%20Cuaca%20-%20WeatherInsight.png" alt="Mockup Peta Cuaca" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-%20Perbandingan%20Cuaca%20-%20WeatherInsight.png" alt="Mockup Perbandingan" height="420"></td>
+    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/peta.png" alt="Mockup Peta Cuaca" width="100%"></td>
+    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/bandingkan.png" alt="Mockup Perbandingan Cuaca" width="100%"></td>
     <td width="33%"></td>
   </tr>
   <tr>
@@ -161,49 +118,9 @@ Mockup berada di folder [`docs-project/mockup/`](docs-project/mockup/).
     <td align="center" valign="top"><b>Perbandingan Cuaca</b></td>
     <td></td>
   </tr>
-  <tr>
-    <td align="center" valign="top"><sub>Peta dengan detail lokasi</sub></td>
-    <td align="center" valign="top"><sub>Bandingkan cuaca 2 kota</sub></td>
-    <td></td>
-  </tr>
 </table>
 
-### 3.2 Sisi Administrator
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-%20Admin%20-%20Dashboard%20Statistik.png" alt="Mockup Dashboard Statistik" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-%20Admin%20-%20Weather%20Rules.png" alt="Mockup Weather Rules" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-%20Admin%20-%20Manajemen%20Peran.png" alt="Mockup Manajemen Peran" height="420"></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><b>Dashboard Statistik</b></td>
-    <td align="center" valign="top"><b>Weather Rules</b></td>
-    <td align="center" valign="top"><b>Manajemen Peran</b></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><sub>Ringkasan statistik &amp; menu pengelolaan</sub></td>
-    <td align="center" valign="top"><sub>Ambang batas risiko cuaca</sub></td>
-    <td align="center" valign="top"><sub>Distribusi &amp; ubah peran pengguna</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-%20Admin%20-%20Manajemen%20Pengguna.png" alt="Mockup Manajemen Pengguna" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-%20Admin%20-%20Log%20Aktivitas.png" alt="Mockup Log Aktivitas" height="420"></td>
-    <td align="center" valign="top" width="33%"><img src="docs-project/mockup/Mockup%20-%20Admin%20-%20Log%20API.png" alt="Mockup Log API" height="420"></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><b>Manajemen Pengguna</b></td>
-    <td align="center" valign="top"><b>Log Aktivitas</b></td>
-    <td align="center" valign="top"><b>Log API</b></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top"><sub>Daftar &amp; status pengguna</sub></td>
-    <td align="center" valign="top"><sub>Audit trail sistem</sub></td>
-    <td align="center" valign="top"><sub>Endpoint &amp; latensi</sub></td>
-  </tr>
-</table>
-
-### 3.3 Sistem Desain
+### 3.2 Sistem Desain
 
 | Aspek | Penjelasan |
 |---|---|
