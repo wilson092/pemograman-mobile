@@ -25,6 +25,7 @@ Project ini dibuat sebagai dokumentasi proses belajar dalam memahami dasar-dasar
 - `lib/project/admin/` — aplikasi Laravel + Filament.
 - `lib/project/backend/` — API FastAPI.
 - `lib/project/docs-project/` — dokumen dan desain WeatherInsight.
+- `lib/project/frontend-web/` — landing page statis WeatherInsight beserta mockup dan APK di `downloads/`.
 - `lib/project/mobile/` — aplikasi Flutter WeatherInsight.
 - `docker-compose.yml` — orkestrasi backend dan admin; jalankan dari root repository.
 

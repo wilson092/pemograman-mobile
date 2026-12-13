@@ -15,8 +15,10 @@ class AuthException implements Exception {
 class AuthRepository {
   AuthRepository({http.Client? client, String? baseUrl, String? graphqlUrl})
       : _client = client ?? http.Client(),
-        _baseUrl = (baseUrl ?? ApiConfig.restBaseUrl).replaceAll(RegExp(r'/$'), ''),
-        _graphqlUrl = (graphqlUrl ?? ApiConfig.graphqlUrl).replaceAll(RegExp(r'/$'), '');
+        _baseUrl =
+            (baseUrl ?? ApiConfig.restBaseUrl).replaceAll(RegExp(r'/$'), ''),
+        _graphqlUrl =
+            (graphqlUrl ?? ApiConfig.graphqlUrl).replaceAll(RegExp(r'/$'), '');
 
   final http.Client _client;
   final String _baseUrl;
@@ -63,7 +65,10 @@ class AuthRepository {
       final response = await _client
           .post(
             Uri.parse(_graphqlUrl),
-            headers: {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              ...ApiConfig.ngrokHeaders,
+            },
             body: jsonEncode({
               'query': _googleLoginMutation,
               'variables': {'idToken': idToken},
@@ -87,8 +92,9 @@ class AuthRepository {
         throw AuthException(msg);
       }
 
-      final payload = (decoded['data'] as Map<String, dynamic>?)?['loginWithGoogle']
-          as Map<String, dynamic>?;
+      final payload =
+          (decoded['data'] as Map<String, dynamic>?)?['loginWithGoogle']
+              as Map<String, dynamic>?;
       if (payload == null) {
         throw AuthException('Data login Google tidak ditemukan');
       }
@@ -114,17 +120,21 @@ class AuthRepository {
     try {
       final response = await _client
           .post(
-            Uri.parse('$_baseUrl$path'),
-            headers: {'Content-Type': 'application/json'},
+            ApiConfig.restUri(_baseUrl, path),
+            headers: {
+              'Content-Type': 'application/json',
+              ...ApiConfig.ngrokHeaders,
+            },
             body: jsonEncode(body),
           )
           .timeout(const Duration(seconds: 10));
 
       final decoded = jsonDecode(response.body);
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        final detail = decoded is Map<String, dynamic> && decoded['detail'] is String
-            ? decoded['detail'] as String
-            : 'Autentikasi gagal (${response.statusCode})';
+        final detail =
+            decoded is Map<String, dynamic> && decoded['detail'] is String
+                ? decoded['detail'] as String
+                : 'Autentikasi gagal (${response.statusCode})';
         throw AuthException(detail);
       }
 

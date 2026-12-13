@@ -14,8 +14,8 @@ class GraphqlWeatherRepository implements WeatherRepository {
     this.forecastCity = 'Jakarta',
     String? Function()? tokenProvider,
   })  : _client = client ?? http.Client(),
-        _graphqlUrl = (graphqlUrl ?? ApiConfig.graphqlUrl)
-            .replaceAll(RegExp(r'/$'), ''),
+        _graphqlUrl =
+            (graphqlUrl ?? ApiConfig.graphqlUrl).replaceAll(RegExp(r'/$'), ''),
         _tokenProvider = tokenProvider;
 
   final http.Client _client;
@@ -88,7 +88,10 @@ class GraphqlWeatherRepository implements WeatherRepository {
     String document,
     Map<String, dynamic> variables,
   ) async {
-    final headers = <String, String>{'Content-Type': 'application/json'};
+    final headers = <String, String>{
+      'Content-Type': 'application/json',
+      ...ApiConfig.ngrokHeaders,
+    };
     final token = _tokenProvider?.call();
     if (token != null && token.isNotEmpty) {
       headers['Authorization'] = 'Bearer $token';
@@ -118,9 +121,10 @@ class GraphqlWeatherRepository implements WeatherRepository {
     final errors = decoded['errors'];
     if (errors is List && errors.isNotEmpty) {
       final first = errors.first;
-      final message = first is Map<String, dynamic> && first['message'] is String
-          ? first['message'] as String
-          : 'Permintaan GraphQL gagal';
+      final message =
+          first is Map<String, dynamic> && first['message'] is String
+              ? first['message'] as String
+              : 'Permintaan GraphQL gagal';
       throw http.ClientException(message);
     }
 

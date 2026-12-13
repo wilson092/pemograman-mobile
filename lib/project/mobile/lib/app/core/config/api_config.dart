@@ -1,13 +1,27 @@
 class ApiConfig {
   ApiConfig._();
 
-  /// Base URL REST API FastAPI (ganti ke IP VPS saat deployment).
+  static const Map<String, String> ngrokHeaders = {
+    'ngrok-skip-browser-warning': 'true',
+  };
+
+  static Uri restUri(String baseUrl, String path) {
+    final base = Uri.parse(baseUrl);
+    final normalizedPath =
+        base.path.endsWith('/api') && path.startsWith('/api/')
+            ? path.substring(4)
+            : path;
+    return base.replace(
+        path: '${base.path.replaceFirst(RegExp(r'/$'), '')}$normalizedPath');
+  }
+
+  /// Base URL REST API (dapat berupa origin atau origin + /api).
   static String get restBaseUrl => const String.fromEnvironment(
         'WEATHER_API_URL',
         defaultValue: 'http://10.0.2.2:8000',
       ).replaceAll(RegExp(r'/$'), '');
 
-  /// Endpoint GraphQL service (ganti ke http://<IP_VPS>:8001/graphql saat deployment).
+  /// Endpoint GraphQL service.
   static String get graphqlUrl => const String.fromEnvironment(
         'GRAPHQL_URL',
         defaultValue: 'http://10.0.2.2:8001/graphql',

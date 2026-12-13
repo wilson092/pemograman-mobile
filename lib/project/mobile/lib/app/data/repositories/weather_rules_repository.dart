@@ -1,25 +1,23 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:pemob/project/mobile/lib/app/core/config/api_config.dart';
 import 'package:pemob/project/mobile/lib/app/data/models/weather_rule.dart';
 import 'package:pemob/project/mobile/lib/app/data/risk_rules.dart';
 
 class WeatherRulesRepository {
   WeatherRulesRepository({http.Client? client, String? baseUrl})
       : _client = client ?? http.Client(),
-        _baseUrl = (baseUrl ??
-                const String.fromEnvironment(
-                  'WEATHER_API_URL',
-                  defaultValue: 'http://10.0.2.2:8000',
-                ))
-            .replaceAll(RegExp(r'/$'), '');
+        _baseUrl =
+            (baseUrl ?? ApiConfig.restBaseUrl).replaceAll(RegExp(r'/$'), '');
 
   final http.Client _client;
   final String _baseUrl;
 
   Future<List<WeatherRule>> getRules() async {
     final response = await _client
-        .get(Uri.parse('$_baseUrl/api/v1/weather/rules'))
+        .get(ApiConfig.restUri(_baseUrl, '/api/v1/weather/rules'),
+            headers: ApiConfig.ngrokHeaders)
         .timeout(const Duration(seconds: 8));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw http.ClientException(
