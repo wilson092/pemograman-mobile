@@ -55,3 +55,4 @@ lib/project/admin/app-project/.env
 lib/project/admin/app-project/vendor/
 lib/project/admin/app-project/database/database.sqlite
 lib/project/admin/app-project/storage/*.key
+*.apk
